@@ -6,6 +6,7 @@ import { FileIcon } from "./FileIcon";
 
 interface Props {
   entries: FileEntry[];
+  isAero?: boolean;
   selectedPaths: Set<string>;
   tagsMap: Record<string, string[]>;
   folderSizes: Record<string, number>;
@@ -26,6 +27,7 @@ interface Props {
 
 export const FileListView: React.FC<Props> = ({
   entries,
+  isAero = false,
   selectedPaths,
   tagsMap,
   folderSizes,
@@ -86,7 +88,12 @@ export const FileListView: React.FC<Props> = ({
             >
               <td>
                 <div className="list-name-cell">
-                  <FileIcon category={entry.category} size={17} />
+                  <FileIcon
+                    category={entry.category}
+                    name={entry.name}
+                    isAero={isAero}
+                    size={isAero ? 22 : 17}
+                  />
                   {isRenaming ? (
                     <input
                       className="inline-rename-input"

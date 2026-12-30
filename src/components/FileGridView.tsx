@@ -10,6 +10,7 @@ interface Props {
   entries: FileEntry[];
   catalog: boolean;
   isPs2?: boolean;
+  isAero?: boolean;
   selectedPaths: Set<string>;
   tagsMap: Record<string, string[]>;
   renamingPath: string | null;
@@ -27,6 +28,7 @@ export const FileGridView: React.FC<Props> = ({
   entries,
   catalog,
   isPs2 = false,
+  isAero = false,
   selectedPaths,
   tagsMap,
   renamingPath,
@@ -65,7 +67,7 @@ export const FileGridView: React.FC<Props> = ({
             title={entry.path}
           >
             <div className="media-thumb">
-              <ThumbMedia entry={entry} iconSize={catalog ? 44 : 36} />
+              <ThumbMedia entry={entry} iconSize={catalog ? 44 : 36} isAero={isAero} />
               {entry.parsed_year && (
                 <span className="thumb-badge-tl">{entry.parsed_year}</span>
               )}

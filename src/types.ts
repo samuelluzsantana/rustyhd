@@ -11,8 +11,9 @@ export type FileCategory =
   | "other";
 
 export type ViewMode = "catalog" | "grid" | "list";
+export type AeroPresetId = "ceu" | "aqua" | "lima";
 export type AccentTheme = "violet" | "rust" | "ice";
-export type FontFamilyId = "geist" | "geist-mono" | "segoe" | "system" | "mono";
+export type FontFamilyId = "geist" | "geist-mono" | "segoe" | "inter" | "system" | "mono";
 export type SortField = "name" | "date" | "size" | "type";
 export type SortDir = "asc" | "desc";
 export type FilterKey = "all" | "movie" | "series" | "image" | "folder" | "other";
@@ -59,6 +60,8 @@ export interface Preferences {
   show_sidebar?: boolean;
   nav_order?: string[];
   ps2_intro_enabled?: boolean;
+  aero_preset?: AeroPresetId;
+  aero_effects?: boolean;
 }
 
 export interface WatchHistoryEntry {

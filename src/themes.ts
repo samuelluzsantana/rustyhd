@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { FontFamilyId, ThemeColors } from "./types";
+import type { AeroPresetId, FontFamilyId, ThemeColors } from "./types";
 
 export type StyleKind =
   | "default"
@@ -9,7 +9,130 @@ export type StyleKind =
   | "tiling"
   | "win98"
   | "aero"
+  | "frutiger-aero"
   | "ps2";
+
+export interface AeroPresetMeta {
+  id: AeroPresetId;
+  name: string;
+  description: string;
+  swatch: [string, string, string];
+  skyTop: string;
+  skyMid: string;
+  skyBot: string;
+  aurora1: string;
+  aurora2: string;
+  aurora3: string;
+  glassFrame: string;
+  glassFrameDark: string;
+  glassPanel: string;
+  glassSidebar: string;
+  glassInspector: string;
+  accent: string;
+  accentStrong: string;
+  accentGlow: string;
+  accentSoft: string;
+  accentBorder: string;
+  focusRing: string;
+  barStart: string;
+  barMid: string;
+  barEnd: string;
+  backdropRgb: [number, number, number];
+}
+
+export const AERO_PRESETS: AeroPresetMeta[] = [
+  {
+    id: "ceu",
+    name: "Céu Aero",
+    description: "Azul-celeste luminoso com brisa verde-água e brilho cristalino clássico.",
+    swatch: ["#0078d7", "#1bb5f0", "#47e094"],
+    skyTop: "#0078d7",
+    skyMid: "#1bb5f0",
+    skyBot: "#47e094",
+    aurora1: "rgba(110, 255, 190, 0.56)",
+    aurora2: "rgba(0, 212, 255, 0.5)",
+    aurora3: "rgba(182, 255, 128, 0.44)",
+    glassFrame: "rgba(190, 234, 255, 0.36)",
+    glassFrameDark: "rgba(18, 108, 178, 0.28)",
+    glassPanel: "rgba(244, 251, 255, 0.86)",
+    glassSidebar: "rgba(228, 245, 255, 0.86)",
+    glassInspector: "rgba(232, 247, 255, 0.88)",
+    accent: "#008ae6",
+    accentStrong: "#0069ba",
+    accentGlow: "rgba(0, 185, 255, 0.65)",
+    accentSoft: "rgba(0, 168, 255, 0.2)",
+    accentBorder: "rgba(0, 138, 230, 0.68)",
+    focusRing: "rgba(0, 174, 255, 0.32)",
+    barStart: "#2be67b",
+    barMid: "#00c4ff",
+    barEnd: "#007de0",
+    backdropRgb: [180, 228, 255],
+  },
+  {
+    id: "aqua",
+    name: "Aqua Cristal",
+    description: "Oceano profundo translúcido com ondas turquesa e reflexos glaciais.",
+    swatch: ["#004e89", "#0096c7", "#48cae4"],
+    skyTop: "#004e89",
+    skyMid: "#0096c7",
+    skyBot: "#48cae4",
+    aurora1: "rgba(72, 202, 228, 0.6)",
+    aurora2: "rgba(0, 245, 212, 0.46)",
+    aurora3: "rgba(144, 224, 239, 0.52)",
+    glassFrame: "rgba(160, 235, 255, 0.34)",
+    glassFrameDark: "rgba(0, 82, 130, 0.36)",
+    glassPanel: "rgba(238, 251, 255, 0.86)",
+    glassSidebar: "rgba(218, 244, 255, 0.86)",
+    glassInspector: "rgba(222, 246, 255, 0.88)",
+    accent: "#0077b6",
+    accentStrong: "#00578d",
+    accentGlow: "rgba(0, 225, 255, 0.72)",
+    accentSoft: "rgba(0, 180, 216, 0.22)",
+    accentBorder: "rgba(0, 148, 198, 0.72)",
+    focusRing: "rgba(0, 208, 245, 0.34)",
+    barStart: "#00f5d4",
+    barMid: "#00bbf9",
+    barEnd: "#0066cc",
+    backdropRgb: [145, 220, 248],
+  },
+  {
+    id: "lima",
+    name: "Aurora Lima",
+    description: "Verde-esmeralda solar inspirado na natureza e vidro botânico luminoso.",
+    swatch: ["#0a8754", "#28c76f", "#7ef29d"],
+    skyTop: "#0a8754",
+    skyMid: "#28c76f",
+    skyBot: "#7ef29d",
+    aurora1: "rgba(170, 255, 90, 0.56)",
+    aurora2: "rgba(45, 235, 195, 0.5)",
+    aurora3: "rgba(120, 240, 255, 0.45)",
+    glassFrame: "rgba(205, 255, 220, 0.36)",
+    glassFrameDark: "rgba(16, 124, 68, 0.28)",
+    glassPanel: "rgba(245, 255, 249, 0.86)",
+    glassSidebar: "rgba(226, 250, 235, 0.86)",
+    glassInspector: "rgba(232, 252, 239, 0.88)",
+    accent: "#0d9448",
+    accentStrong: "#087237",
+    accentGlow: "rgba(42, 225, 120, 0.65)",
+    accentSoft: "rgba(34, 197, 94, 0.22)",
+    accentBorder: "rgba(16, 163, 74, 0.68)",
+    focusRing: "rgba(38, 212, 114, 0.32)",
+    barStart: "#a8ff3e",
+    barMid: "#20d473",
+    barEnd: "#009966",
+    backdropRgb: [175, 245, 205],
+  },
+];
+
+export function normalizeAeroPreset(id?: string): AeroPresetId {
+  if (id === "aqua" || id === "lima" || id === "ceu") return id;
+  return "ceu";
+}
+
+export function getAeroPreset(id?: string): AeroPresetMeta {
+  const norm = normalizeAeroPreset(id);
+  return AERO_PRESETS.find((p) => p.id === norm) ?? AERO_PRESETS[0];
+}
 
 export interface FontOption {
   id: FontFamilyId;
@@ -40,7 +163,14 @@ export const FONT_OPTIONS: FontOption[] = [
     name: "Segoe UI",
     tag: "Win 11",
     sample: "Aa 0123",
-    stack: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
+    stack: '"Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif',
+  },
+  {
+    id: "inter",
+    name: "Inter",
+    tag: "Moderna",
+    sample: "Aa 0123",
+    stack: '"Inter", "Segoe UI", system-ui, sans-serif',
   },
   {
     id: "system",
@@ -336,6 +466,22 @@ export const WINRUST_THEMES: ThemePreset[] = [
       dim: "#a9a9b1",
     },
   },
+  {
+    id: "frutiger-aero",
+    name: "Frutiger Aero",
+    isLight: true,
+    styleKind: "frutiger-aero",
+    defaultOpacity: 0.84,
+    colors: {
+      bg: "#d8f2ff",
+      line: "#69acda",
+      hover: "#e8f7ff",
+      active: "#a8dfff",
+      accent: "#008ae6",
+      text: "#0c2742",
+      dim: "#4c6f8e",
+    },
+  },
 ];
 
 export interface ColorFieldMeta {
@@ -408,15 +554,22 @@ export interface ResolvedTheme {
 export function resolveTheme(
   themeId: string,
   customColors: ThemeColors | null | undefined,
-  glassOpacity: number
+  glassOpacity: number,
+  aeroPreset?: AeroPresetId | string
 ): ResolvedTheme {
   const preset = getThemePreset(themeId);
-  const colors = customColors ? { ...preset.colors, ...customColors } : preset.colors;
+  const isAero = preset.styleKind === "frutiger-aero";
+  const aero = isAero ? getAeroPreset(aeroPreset) : null;
+  const baseColors =
+    aero && !customColors
+      ? { ...preset.colors, accent: aero.accent }
+      : preset.colors;
+  const colors = customColors ? { ...baseColors, ...customColors } : baseColors;
   const isLight = isColorLight(colors.bg);
   const effectiveOpacity =
     preset.styleKind === "win98" ? 0.99 : Math.max(0.55, Math.min(1, glassOpacity));
-  const [r, g, b] = hexToRgb(colors.bg);
-  const a = Math.round(effectiveOpacity * 255);
+  const [r, g, b] = aero ? aero.backdropRgb : hexToRgb(colors.bg);
+  const a = Math.round(effectiveOpacity * (isAero ? 220 : 255));
   return {
     preset,
     colors,
@@ -430,15 +583,19 @@ export function computeThemeCssVars(
   themeId: string,
   customColors: ThemeColors | null | undefined,
   glassOpacity: number,
-  fontFamily?: FontFamilyId | string
+  fontFamily?: FontFamilyId | string,
+  aeroPreset?: AeroPresetId | string
 ): CSSProperties {
   const { preset, colors, isLight, styleKind } = resolveTheme(
     themeId,
     customColors,
-    glassOpacity
+    glassOpacity,
+    aeroPreset
   );
   const effectiveOpacity =
     styleKind === "win98" ? 0.99 : Math.max(0.55, Math.min(1, glassOpacity));
+  const isAero = styleKind === "frutiger-aero";
+  const aero = isAero ? getAeroPreset(aeroPreset) : null;
 
   const radii =
     styleKind === "win98"
@@ -451,7 +608,9 @@ export function computeThemeCssVars(
             ? { sm: "5px", md: "6px", lg: "8px", pill: "999px", shell: "10px" }
             : styleKind === "dock"
               ? { sm: "8px", md: "12px", lg: "16px", pill: "999px", shell: "14px" }
-              : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
+              : isAero
+                ? { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "12px" }
+                : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
 
   const selectedFont = getFontOption(fontFamily);
   const fontMono =
@@ -459,7 +618,9 @@ export function computeThemeCssVars(
   const fontUi =
     styleKind === "ps2"
       ? '"Helvetica Neue", Helvetica, Arimo, Arial, "Segoe UI", sans-serif'
-      : selectedFont.stack;
+      : isAero
+        ? '"Segoe UI", "Inter", system-ui, -apple-system, sans-serif'
+        : selectedFont.stack;
 
   const accentIsLight = isColorLight(colors.accent);
   const accentStrong = darkenOrLighten(colors.accent, accentIsLight ? -24 : -18);
@@ -536,6 +697,31 @@ export function computeThemeCssVars(
       : "0 0 0 1px rgba(255, 255, 255, 0.05)",
     "--ds-focus-ring": rgba(colors.accent, 0.6),
   };
+
+  if (aero) {
+    vars["--bg-sky-top"] = aero.skyTop;
+    vars["--bg-sky-mid"] = aero.skyMid;
+    vars["--bg-sky-bot"] = aero.skyBot;
+    vars["--aurora-1"] = aero.aurora1;
+    vars["--aurora-2"] = aero.aurora2;
+    vars["--aurora-3"] = aero.aurora3;
+    vars["--glass-frame"] = aero.glassFrame;
+    vars["--glass-frame-dark"] = aero.glassFrameDark;
+    vars["--glass-panel"] = aero.glassPanel;
+    vars["--glass-sidebar"] = aero.glassSidebar;
+    vars["--glass-inspector"] = aero.glassInspector;
+    vars["--aero-accent"] = customColors?.accent ?? aero.accent;
+    vars["--aero-accent-strong"] = customColors?.accent
+      ? darkenOrLighten(customColors.accent, -24)
+      : aero.accentStrong;
+    vars["--aero-accent-glow"] = aero.accentGlow;
+    vars["--aero-accent-soft"] = aero.accentSoft;
+    vars["--aero-accent-border"] = aero.accentBorder;
+    vars["--aero-focus-ring"] = aero.focusRing;
+    vars["--bar-fill-start"] = aero.barStart;
+    vars["--bar-fill-mid"] = aero.barMid;
+    vars["--bar-fill-end"] = aero.barEnd;
+  }
 
   return vars as CSSProperties;
 }

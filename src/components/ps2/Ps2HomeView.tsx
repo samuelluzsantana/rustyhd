@@ -5,10 +5,14 @@ import { TAG_DEFS } from "../../types";
 import { formatBytes, getDisplayTitle } from "../../utils";
 import { ThumbMedia } from "../ThumbMedia";
 import {
+  PS2_MC_TINTS,
+  Ps2MemoryCardSvg,
+  type Ps2McTint,
+} from "./Ps2MemoryCardSvg";
+import {
   Ps2AmbientMotes,
   Ps2Disc,
   Ps2Logo,
-  Ps2MemoryCard,
   Ps2Orbit,
   Ps2Rods,
 } from "./Ps2Visuals";
@@ -47,7 +51,27 @@ export const Ps2HomeView: React.FC<Props> = ({
   onQuickLook,
 }) => {
   const [activeMenuIdx, setActiveMenuIdx] = useState(0);
+  const [mcTint, setMcTint] = useState<Ps2McTint>(() => {
+    try {
+      const saved = window.localStorage.getItem("rustyhd.ps2.mcTint");
+      if (saved === "red" || saved === "blue" || saved === "lime" || saved === "black") {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return "red";
+  });
   const heroClicksRef = React.useRef({ count: 0, lastMs: 0 });
+
+  const handleSelectTint = (next: Ps2McTint) => {
+    setMcTint(next);
+    try {
+      window.localStorage.setItem("rustyhd.ps2.mcTint", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const handleHeroLogoClick = () => {
     const now = Date.now();
@@ -83,10 +107,6 @@ export const Ps2HomeView: React.FC<Props> = ({
     drive && drive.total_bytes > 0
       ? Math.min(100, Math.round((drive.used_bytes / drive.total_bytes) * 100))
       : 0;
-  const capacityGb =
-    drive && drive.total_bytes > 0
-      ? String(Math.round(drive.total_bytes / 1_000_000_000))
-      : "500";
 
   const filmesFolder = overview.root_folders.find(
     (f) => f.name.toLowerCase() === "filmes" || f.name.toLowerCase() === "movies"
@@ -241,9 +261,11 @@ export const Ps2HomeView: React.FC<Props> = ({
               <Ps2Logo variant="hero" animated />
             </div>
 
-            <button
-              type="button"
+            <div
+              role="button"
+              tabIndex={0}
               className="ps2-mc-trigger"
+              data-mc-tint={mcTint}
               onClick={(e) => {
                 if (e.shiftKey && onOpenMemoryCard3d) {
                   e.preventDefault();
@@ -251,6 +273,12 @@ export const Ps2HomeView: React.FC<Props> = ({
                   return;
                 }
                 onNavigatePath(overview.hd_root);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onNavigatePath(overview.hd_root);
+                }
               }}
               onContextMenu={(e) => {
                 if (onOpenMemoryCard3d) {
@@ -260,32 +288,59 @@ export const Ps2HomeView: React.FC<Props> = ({
               }}
               title={`Abrir raiz do Memory Card (${overview.hd_root})`}
             >
-              <Ps2MemoryCard
-                size={156}
-                capacity={capacityGb}
-                unit="GB"
-                brand="PS2"
-                label={overview.hd_label}
-                selected
-                cobalt
-              />
+              <div className="ps2-mc-artwork">
+                <Ps2MemoryCardSvg
+                  capacityText={drive ? formatBytes(drive.total_bytes) : "500 GB"}
+                  label={overview.hd_label}
+                  tint={mcTint}
+                  className="ps2-mc-svg"
+                />
+              </div>
               <div className="ps2-mc-info">
+                <div className="ps2-mc-info__eyebrow">
+                  <span>SLOT 1 · MEMORY CARD</span>
+                  <div className="ps2-mc-tints" role="group" aria-label="Cor do Memory Card">
+                    {PS2_MC_TINTS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={`ps2-mc-tint-dot ${mcTint === t.id ? "active" : ""}`}
+                        style={{ background: t.swatch }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectTint(t.id);
+                        }}
+                        title={t.label}
+                        aria-label={t.label}
+                      />
+                    ))}
+                  </div>
+                </div>
                 <div className="ps2-mc-info__title">
                   {overview.hd_label}{" "}
                   <span>({overview.hd_root.slice(0, 2)})</span>
                 </div>
-                <div className="ps2-mc-info__sub">
-                  {drive ? `${drive.file_system} · ${pct}% em uso` : "Pronto"} ·{" "}
-                  {overview.counts.total} itens ({overview.elapsed_ms} ms)
-                </div>
+                {drive && (
+                  <div className="ps2-mc-info__cap">
+                    <strong>{formatBytes(drive.available_bytes)}</strong> livres de{" "}
+                    {formatBytes(drive.total_bytes)}
+                  </div>
+                )}
                 <div className="ps2-slit-progress">
                   <div
                     className="ps2-slit-progress__fill"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
+                <div className="ps2-mc-info__sub">
+                  {drive ? `${drive.file_system} · ${pct}% em uso` : "Pronto"} ·{" "}
+                  {overview.counts.total} itens ({overview.elapsed_ms} ms)
+                </div>
+                <div className="ps2-mc-info__hint">
+                  Clique: explorar · Botão direito: 3D
+                </div>
               </div>
-            </button>
+            </div>
           </div>
         </div>
       </section>

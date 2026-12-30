@@ -1,16 +1,19 @@
 import React, { useState } from "react";
 import { Palette, Play, RotateCcw, Settings, Trash2, Type, X } from "lucide-react";
-import type { FontFamilyId, Preferences, ThemeColors, ViewMode } from "../types";
+import type { AeroPresetId, FontFamilyId, Preferences, ThemeColors, ViewMode } from "../types";
 import {
+  AERO_PRESETS,
   COLOR_FIELDS,
   FONT_OPTIONS,
   WINRUST_THEMES,
   getFontOption,
   getThemePreset,
+  normalizeAeroPreset,
   resolveTheme,
 } from "../themes";
 import { GeistBadge, GeistKbd, GeistSwitch } from "./geist/GeistUI";
 import { Ps2Glyph, Ps2Logo, Ps2Rods } from "./ps2/Ps2Visuals";
+import { AeroOrbLogo, AeroSettingsIcon } from "./AeroIcons";
 
 interface Props {
   preferences: Preferences;
@@ -84,6 +87,8 @@ export const SettingsModal: React.FC<Props> = ({
 
   const activeFont = getFontOption(preferences.font_family);
   const isPs2 = resolved.styleKind === "ps2";
+  const isAero = resolved.styleKind === "frutiger-aero";
+  const activeAeroPreset: AeroPresetId = normalizeAeroPreset(preferences.aero_preset);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -97,6 +102,13 @@ export const SettingsModal: React.FC<Props> = ({
               <>
                 <Ps2Logo variant="compact" />
                 <strong style={{ fontSize: 14 }}>Configuração do Sistema</strong>
+              </>
+            ) : isAero ? (
+              <>
+                <AeroOrbLogo size={19} />
+                <strong className="aero-title-text" style={{ fontSize: 14 }}>
+                  Personalização &amp; Aparência Aero
+                </strong>
               </>
             ) : (
               <>
@@ -123,6 +135,7 @@ export const SettingsModal: React.FC<Props> = ({
               ) : (
                 <>
                   <div
+                    className="settings-brand-badge"
                     style={{
                       width: 32,
                       height: 32,
@@ -136,11 +149,13 @@ export const SettingsModal: React.FC<Props> = ({
                       flexShrink: 0,
                     }}
                   >
-                    <Settings size={16} />
+                    {isAero ? <AeroSettingsIcon size={20} /> : <Settings size={16} />}
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>RustyHD</div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-dim)" }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      RustyHD
+                    </div>
+                    <div style={{ fontSize: 10.5, color: "var(--text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {resolved.preset.name}
                     </div>
                   </div>
@@ -152,7 +167,10 @@ export const SettingsModal: React.FC<Props> = ({
               className={`settings-nav-btn ${activeTab === "personalization" ? "active" : ""}`}
               onClick={() => setActiveTab("personalization")}
             >
-              <Palette size={15} color={activeTab === "personalization" ? "var(--accent)" : undefined} />
+              <Palette
+                size={15}
+                color={activeTab === "personalization" && !isAero ? "var(--accent)" : undefined}
+              />
               <span>Personalização</span>
             </button>
 
@@ -160,7 +178,10 @@ export const SettingsModal: React.FC<Props> = ({
               className={`settings-nav-btn ${activeTab === "general" ? "active" : ""}`}
               onClick={() => setActiveTab("general")}
             >
-              <Settings size={15} color={activeTab === "general" ? "var(--accent)" : undefined} />
+              <Settings
+                size={15}
+                color={activeTab === "general" && !isAero ? "var(--accent)" : undefined}
+              />
               <span>Geral</span>
             </button>
           </nav>
@@ -227,6 +248,7 @@ export const SettingsModal: React.FC<Props> = ({
                       const c = preset.colors;
                       const isWin98 = preset.styleKind === "win98";
                       const isPresetPs2 = preset.id === "ps2";
+                      const isPresetAero = preset.id === "frutiger-aero";
                       return (
                         <button
                           key={preset.id}
@@ -234,7 +256,27 @@ export const SettingsModal: React.FC<Props> = ({
                           onClick={() => handleSelectPreset(preset.id)}
                           title={`Aplicar tema ${preset.name}`}
                         >
-                          {isPresetPs2 ? (
+                          {isPresetAero ? (
+                            <div
+                              className="theme-mini-window aero-preview"
+                              style={{
+                                borderColor: selected ? c.accent : c.line,
+                              }}
+                            >
+                              <div
+                                className="aero-mini-bubble"
+                                style={{ width: 20, height: 20, top: 4, right: 6 }}
+                              />
+                              <div
+                                className="aero-mini-bubble"
+                                style={{ width: 11, height: 11, bottom: 5, left: 6 }}
+                              />
+                              <div className="aero-mini-glass">
+                                <div className="aero-mini-top" />
+                                <div className="aero-mini-bar" />
+                              </div>
+                            </div>
+                          ) : isPresetPs2 ? (
                             <div
                               className="theme-mini-window ps2-preview"
                               style={{
@@ -321,6 +363,91 @@ export const SettingsModal: React.FC<Props> = ({
                     })}
                   </div>
                 </section>
+
+                {isAero && (
+                  <section className="personalization-card aero-config-card">
+                    <div className="personalization-card-header">
+                      <span
+                        className="personalization-card-title"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+                      >
+                        <AeroOrbLogo size={17} />
+                        <span>Aparência Frutiger Aero (Windows Aero Glass)</span>
+                      </span>
+                      <GeistBadge variant="accent">Aero Glass · DWM</GeistBadge>
+                    </div>
+
+                    <div className="aero-preset-grid">
+                      {AERO_PRESETS.map((preset) => {
+                        const presetSelected = activeAeroPreset === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            className={`aero-preset-card ${presetSelected ? "selected" : ""}`}
+                            onClick={() =>
+                              onChange({
+                                ...preferences,
+                                aero_preset: preset.id,
+                              })
+                            }
+                          >
+                            <div
+                              className="aero-preset-preview"
+                              style={{
+                                background: `linear-gradient(155deg, ${preset.skyTop} 0%, ${preset.skyMid} 52%, ${preset.skyBot} 100%)`,
+                              }}
+                            >
+                              <span className="aero-preset-sheen" />
+                              <span
+                                className="aero-preset-orb"
+                                style={{ width: 22, height: 22, top: 6, right: 8 }}
+                              />
+                              <span
+                                className="aero-preset-orb"
+                                style={{ width: 12, height: 12, bottom: 7, left: 8 }}
+                              />
+                              <div className="aero-preset-miniwin">
+                                <div className="aero-preset-miniwin-bar">
+                                  <span />
+                                  <span />
+                                  <span className="close" />
+                                </div>
+                                <div
+                                  className="aero-preset-miniwin-meter"
+                                  style={{
+                                    background: `linear-gradient(90deg, ${preset.barStart}, ${preset.barMid}, ${preset.barEnd})`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                            <div className="aero-preset-name">{preset.name}</div>
+                            <div className="aero-preset-desc">{preset.description}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="field-row" style={{ padding: "10px 0 2px" }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="field-title">Aurora, reflexos solares e bolhas de vidro</div>
+                        <div className="field-desc">
+                          Ativa ondas de luz translúcidas, bokeh atmosférico e esferas flutuantes no plano de fundo
+                        </div>
+                      </div>
+                      <GeistSwitch
+                        checked={preferences.aero_effects ?? true}
+                        ariaLabel="Ativar efeitos atmosféricos Frutiger Aero"
+                        onChange={(next) =>
+                          onChange({
+                            ...preferences,
+                            aero_effects: next,
+                          })
+                        }
+                      />
+                    </div>
+                  </section>
+                )}
 
                 {isPs2 && (
                   <section className="personalization-card">

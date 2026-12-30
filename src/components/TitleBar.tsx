@@ -13,14 +13,28 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { BrowserTab } from "../types";
+import type { AeroPresetId, BrowserTab } from "../types";
+import { TAG_DEFS } from "../types";
+import { AERO_PRESETS } from "../themes";
 import { Ps2Clock, Ps2Logo } from "./ps2/Ps2Visuals";
+import {
+  AeroCinemaIcon,
+  AeroFolderIcon,
+  AeroHomeIcon,
+  AeroOrbLogo,
+  AeroSettingsIcon,
+  AeroTagOrb,
+  detectFolderVariant,
+} from "./AeroIcons";
 
 interface Props {
   tabs: BrowserTab[];
   activeTabId: string;
   isMaximized: boolean;
   isPs2?: boolean;
+  isAero?: boolean;
+  aeroPreset?: AeroPresetId;
+  onSelectAeroPreset?: (preset: AeroPresetId) => void;
   ps2Crt?: boolean;
   onTogglePs2Crt?: () => void;
   onReplayPs2Boot?: () => void;
@@ -37,6 +51,9 @@ export const TitleBar: React.FC<Props> = ({
   activeTabId,
   isMaximized,
   isPs2 = false,
+  isAero = false,
+  aeroPreset = "ceu",
+  onSelectAeroPreset,
   ps2Crt = true,
   onTogglePs2Crt,
   onReplayPs2Boot,
@@ -69,6 +86,16 @@ export const TitleBar: React.FC<Props> = ({
   const handleClose = () => win.close().catch(() => {});
 
   const renderTabIcon = (tab: BrowserTab) => {
+    if (isAero) {
+      if (tab.target.kind === "home") return <AeroHomeIcon size={15} />;
+      if (tab.target.kind === "cinema") return <AeroCinemaIcon size={15} />;
+      if (tab.target.kind === "tag") {
+        const tagId = tab.target.tag;
+        const c = TAG_DEFS.find((t) => t.id === tagId)?.color ?? "#38bdf8";
+        return <AeroTagOrb color={c} size={11} />;
+      }
+      return <AeroFolderIcon size={15} variant={detectFolderVariant(tab.title)} />;
+    }
     if (tab.target.kind === "home") return <Home size={13} color="var(--accent)" />;
     if (tab.target.kind === "cinema") return <Clapperboard size={13} color="#f5c518" />;
     if (tab.target.kind === "tag") return <Tag size={13} color="var(--accent)" />;
@@ -87,6 +114,13 @@ export const TitleBar: React.FC<Props> = ({
           <Ps2Logo variant="compact" />
           <span className="ps2-osdsys-tag">OSDSYS</span>
         </button>
+      ) : isAero ? (
+        <div className="aero-brand-lockup" data-tauri-drag-region title="RustyHD — Frutiger Aero">
+          <AeroOrbLogo size={20} />
+          <span className="aero-brand-label aero-title-text" data-tauri-drag-region>
+            RustyHD
+          </span>
+        </div>
       ) : (
         <div className="brand-mark" data-tauri-drag-region title="RustyHD">
           <Zap size={14} fill="currentColor" />
@@ -153,8 +187,12 @@ export const TitleBar: React.FC<Props> = ({
           );
         })}
 
-        <button className="icon-btn" onClick={onNewTab} title="Nova aba (Ctrl+T)">
-          <Plus size={15} />
+        <button
+          className={`icon-btn ${isAero ? "tab-new-btn" : ""}`}
+          onClick={onNewTab}
+          title="Nova aba (Ctrl+T)"
+        >
+          <Plus size={14} />
         </button>
       </div>
 
@@ -184,12 +222,39 @@ export const TitleBar: React.FC<Props> = ({
         </>
       )}
 
+      {isAero && onSelectAeroPreset && (
+        <div className="aero-theme-switcher" role="group" aria-label="Tonalidade Aero">
+          <span className="aero-theme-label">Vidro:</span>
+          {AERO_PRESETS.map((preset) => {
+            const shortLabel =
+              preset.id === "ceu" ? "Céu" : preset.id === "aqua" ? "Aqua" : "Lima";
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`theme-chip ${aeroPreset === preset.id ? "active" : ""}`}
+                onClick={() => onSelectAeroPreset(preset.id)}
+                title={`Aplicar tonalidade ${preset.name}`}
+              >
+                <span
+                  className="theme-chip-dot"
+                  style={{
+                    background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${preset.swatch[1]} 48%, ${preset.swatch[0]} 100%)`,
+                  }}
+                />
+                <span>{shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <button
         className="icon-btn"
         onClick={onOpenThemes}
         title="Temas e personalização (WinRust)"
       >
-        <Palette size={15} />
+        {isAero ? <AeroSettingsIcon size={17} /> : <Palette size={15} />}
       </button>
 
       <div className="window-controls">

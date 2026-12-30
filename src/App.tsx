@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { FolderOpen, Search, X } from "lucide-react";
 import { api, clearThumbMemoryCache } from "./api";
 import type {
+  AeroPresetId,
   AppContext,
   BrowserTab,
   ClipboardState,
@@ -25,7 +26,8 @@ import {
   normalizePathKey,
   sortEntries,
 } from "./utils";
-import { computeThemeCssVars, resolveTheme } from "./themes";
+import { computeThemeCssVars, getAeroPreset, normalizeAeroPreset, resolveTheme } from "./themes";
+import { AeroBackdrop } from "./components/AeroBackdrop";
 import { TitleBar } from "./components/TitleBar";
 import { NavBar } from "./components/NavBar";
 import { Sidebar } from "./components/Sidebar";
@@ -72,6 +74,8 @@ const DEFAULT_PREFS: Preferences = {
   show_inspector: true,
   show_sidebar: true,
   ps2_intro_enabled: true,
+  aero_preset: "ceu",
+  aero_effects: true,
 };
 
 function readStoredPanelFlag(key: string, fallback: boolean): boolean {
@@ -169,11 +173,19 @@ export default function App() {
   }, []);
 
   const prefs = ctx?.state.preferences ?? DEFAULT_PREFS;
+  const aeroPreset = normalizeAeroPreset(prefs.aero_preset);
   const resolvedTheme = useMemo(
-    () => resolveTheme(prefs.theme_id ?? "normal", prefs.custom_colors, prefs.glass_opacity ?? 0.82),
-    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity]
+    () =>
+      resolveTheme(
+        prefs.theme_id ?? "normal",
+        prefs.custom_colors,
+        prefs.glass_opacity ?? 0.82,
+        aeroPreset
+      ),
+    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity, aeroPreset]
   );
   const isPs2 = resolvedTheme.styleKind === "ps2";
+  const isAero = resolvedTheme.styleKind === "frutiger-aero";
 
   // Trigger PS2 3D intro when switching from a non-PS2 theme to PS2 (if enabled)
   useEffect(() => {
@@ -200,6 +212,11 @@ export default function App() {
   const activeTab = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? tabs[0],
     [tabs, activeTabId]
+  );
+
+  const currentDrive = useMemo(
+    () => drives.find((d) => d.is_current_hd) ?? overview?.drive ?? drives[0] ?? null,
+    [drives, overview?.drive]
   );
 
   // Sync window maximize state
@@ -587,6 +604,18 @@ export default function App() {
     [showToast]
   );
 
+  const handleSelectAeroPreset = useCallback(
+    (presetId: AeroPresetId) => {
+      const meta = getAeroPreset(presetId);
+      handleSavePrefs({
+        ...prefs,
+        aero_preset: presetId,
+      });
+      showToast(`Tonalidade Aero: ${meta.name}`);
+    },
+    [prefs, handleSavePrefs, showToast]
+  );
+
   const handleClearCache = useCallback(async () => {
     try {
       const res = await api.clearThumbnailCache();
@@ -967,9 +996,10 @@ export default function App() {
         prefs.theme_id ?? "normal",
         prefs.custom_colors,
         prefs.glass_opacity ?? 0.82,
-        prefs.font_family ?? "geist"
+        prefs.font_family ?? "geist",
+        aeroPreset
       ),
-    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity, prefs.font_family]
+    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity, prefs.font_family, aeroPreset]
   );
 
   return (
@@ -977,16 +1007,22 @@ export default function App() {
       className={`app-shell ${isMaximized || bigPicture ? "maximized" : ""} ${bigPicture ? "big-picture-shell" : ""}`}
       data-style-kind={resolvedTheme.styleKind}
       data-theme-mode={resolvedTheme.isLight ? "light" : "dark"}
+      data-aero-theme={isAero ? aeroPreset : undefined}
       data-ps2-crt={isPs2 && ps2Crt ? "true" : undefined}
       style={rootStyle}
       onClick={() => setContextMenu(null)}
     >
+      {isAero && <AeroBackdrop enabled={prefs.aero_effects ?? true} />}
+
       {!bigPicture && (
         <TitleBar
           tabs={tabs}
           activeTabId={activeTabId}
           isMaximized={isMaximized}
           isPs2={isPs2}
+          isAero={isAero}
+          aeroPreset={aeroPreset}
+          onSelectAeroPreset={handleSelectAeroPreset}
           ps2Crt={ps2Crt}
           onTogglePs2Crt={() => setPs2Crt((v) => !v)}
           onReplayPs2Boot={() => setPs2Booting(true)}
@@ -1012,6 +1048,7 @@ export default function App() {
           inspectorOpen={showInspector}
           inspectorAvailable={activeTab.target.kind !== "cinema"}
           isPs2={isPs2}
+          isAero={isAero}
           onBack={goBack}
           onForward={goForward}
           onUp={goUp}
@@ -1041,6 +1078,7 @@ export default function App() {
               drives={drives}
               tagsMap={tagsMap}
               isPs2={isPs2}
+              isAero={isAero}
               onNavigateHome={() => navigate({ kind: "home" })}
               onNavigateCinema={() => navigate({ kind: "cinema" })}
               onNavigatePath={(path) => navigate({ kind: "folder", path })}
@@ -1174,6 +1212,7 @@ export default function App() {
                 <HomeOverview
                   overview={overview}
                   loading={overviewLoading}
+                  isAero={isAero}
                   selectedPaths={selectedPaths}
                   tagsMap={tagsMap}
                   onSelect={handleSelect}
@@ -1220,6 +1259,7 @@ export default function App() {
             ) : viewMode === "list" ? (
               <FileListView
                 entries={visibleEntries}
+                isAero={isAero}
                 selectedPaths={selectedPaths}
                 tagsMap={tagsMap}
                 folderSizes={folderSizes}
@@ -1253,6 +1293,7 @@ export default function App() {
                 entries={visibleEntries}
                 catalog={viewMode === "catalog"}
                 isPs2={isPs2}
+                isAero={isAero}
                 selectedPaths={selectedPaths}
                 tagsMap={tagsMap}
                 renamingPath={renamingPath}
@@ -1282,6 +1323,7 @@ export default function App() {
             <InspectorPane
               entry={primarySelected}
               isPs2={isPs2}
+              isAero={isAero}
               tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
               folderSize={primarySelected ? folderSizes[primarySelected.path] : undefined}
               calculatingSize={
@@ -1301,6 +1343,8 @@ export default function App() {
       {!bigPicture && (
         <StatusBar
           isPs2={isPs2}
+          isAero={isAero}
+          currentDrive={currentDrive}
           canBack={activeTab.historyIndex > 0}
           hasSelection={Boolean(primarySelected)}
           onBack={goBack}

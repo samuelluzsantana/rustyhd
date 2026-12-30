@@ -8,9 +8,15 @@ interface Props {
   entry: FileEntry;
   iconSize?: number;
   eager?: boolean;
+  isAero?: boolean;
 }
 
-export const ThumbMedia: React.FC<Props> = ({ entry, iconSize = 36, eager = false }) => {
+export const ThumbMedia: React.FC<Props> = ({
+  entry,
+  iconSize = 36,
+  eager = false,
+  isAero = false,
+}) => {
   const canThumb = supportsThumbnail(entry);
   const [url, setUrl] = useState<string | null>(() =>
     canThumb ? getCachedThumbUrl(entry.path) : null
@@ -84,7 +90,12 @@ export const ThumbMedia: React.FC<Props> = ({ entry, iconSize = 36, eager = fals
           onError={() => setFailed(true)}
         />
       ) : (
-        <FileIcon category={entry.category} size={iconSize} />
+        <FileIcon
+          category={entry.category}
+          name={entry.name}
+          isAero={isAero}
+          size={isAero ? Math.round(iconSize * 1.25) : iconSize}
+        />
       )}
     </div>
   );

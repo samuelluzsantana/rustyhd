@@ -1,5 +1,6 @@
 import React from "react";
 import { api } from "../api";
+import type { DriveInfo } from "../types";
 import { formatBytes } from "../utils";
 import { Ps2Glyph } from "./ps2/Ps2Visuals";
 
@@ -7,6 +8,8 @@ const GITHUB_REPO_URL = "https://github.com/samuelluzsantana/rustyhd";
 
 interface Props {
   isPs2?: boolean;
+  isAero?: boolean;
+  currentDrive?: DriveInfo | null;
   canBack?: boolean;
   hasSelection?: boolean;
   onBack?: () => void;
@@ -22,6 +25,8 @@ interface Props {
 
 export const StatusBar: React.FC<Props> = ({
   isPs2 = false,
+  isAero = false,
+  currentDrive,
   canBack = false,
   hasSelection = false,
   onBack,
@@ -103,7 +108,7 @@ export const StatusBar: React.FC<Props> = ({
 
   return (
     <div className="statusbar">
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="statusbar-left">
         <span>
           {itemCount} {itemCount === 1 ? "item" : "itens"}
         </span>
@@ -113,11 +118,46 @@ export const StatusBar: React.FC<Props> = ({
             {selectedBytes > 0 ? ` · ${formatBytes(selectedBytes)}` : ""}
           </span>
         )}
-        {statusNote && <span style={{ color: "var(--accent)" }}>• {statusNote}</span>}
+        {statusNote && (
+          <span className="statusbar-note" style={{ color: "var(--accent)" }}>
+            • {statusNote}
+          </span>
+        )}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        {elapsedMs !== null && <span>aberto em {elapsedMs} ms</span>}
-        {elapsedMs !== null && <span style={{ opacity: 0.45 }}>•</span>}
+      <div className="statusbar-right">
+        {isAero && currentDrive && currentDrive.total_bytes > 0 && (
+          <div
+            className="aero-status-storage"
+            title={`${formatBytes(currentDrive.used_bytes)} usados de ${formatBytes(currentDrive.total_bytes)}`}
+          >
+            <span className="aero-status-storage-label">
+              {formatBytes(currentDrive.available_bytes)} livres de{" "}
+              {formatBytes(currentDrive.total_bytes)}
+            </span>
+            <div
+              role="progressbar"
+              aria-valuenow={Math.min(
+                100,
+                Math.round((currentDrive.used_bytes / currentDrive.total_bytes) * 100)
+              )}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="aero-storage-track status"
+            >
+              <div
+                className="aero-storage-fill"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round((currentDrive.used_bytes / currentDrive.total_bytes) * 100)
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+        {elapsedMs !== null && <span className="statusbar-elapsed">aberto em {elapsedMs} ms</span>}
+        {elapsedMs !== null && <span className="statusbar-dot" style={{ opacity: 0.45 }}>•</span>}
         <button
           className="status-version-btn"
           onClick={() => api.openItem(GITHUB_REPO_URL).catch(() => {})}

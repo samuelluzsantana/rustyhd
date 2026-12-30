@@ -5,6 +5,7 @@ import "@fontsource-variable/geist-mono";
 import "./styles/geist.css";
 import "./styles/theme.css";
 import "./styles/ps2-theme.css";
+import "./styles/aero-theme.css";
 import App from "./App";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

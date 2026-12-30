@@ -16,6 +16,15 @@ import {
 import type { DriveInfo, PinnedItem, TabTarget } from "../types";
 import { TAG_DEFS } from "../types";
 import { formatBytes, normalizePathKey } from "../utils";
+import {
+  AeroCinemaIcon,
+  AeroDriveIcon,
+  AeroFolderIcon,
+  AeroHomeIcon,
+  AeroSettingsIcon,
+  AeroTagOrb,
+  detectFolderVariant,
+} from "./AeroIcons";
 
 interface Props {
   target: TabTarget;
@@ -24,6 +33,7 @@ interface Props {
   drives: DriveInfo[];
   tagsMap: Record<string, string[]>;
   isPs2?: boolean;
+  isAero?: boolean;
   onNavigateHome: () => void;
   onNavigateCinema: () => void;
   onNavigatePath: (path: string) => void;
@@ -33,7 +43,28 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-function renderPinIcon(icon: string) {
+function renderPinIcon(icon: string, label: string, isAero: boolean) {
+  if (isAero) {
+    switch (icon) {
+      case "drive":
+        return <AeroDriveIcon size={18} />;
+      case "film":
+        return <AeroFolderIcon size={18} variant="media" />;
+      case "tv":
+        return <AeroFolderIcon size={18} variant="series" />;
+      case "image":
+        return <AeroFolderIcon size={18} variant="photos" />;
+      case "music":
+        return <AeroFolderIcon size={18} variant="music" />;
+      case "file-text":
+      case "download":
+        return <AeroFolderIcon size={18} variant="docs" />;
+      case "wrench":
+        return <AeroFolderIcon size={18} variant="code" />;
+      default:
+        return <AeroFolderIcon size={18} variant={detectFolderVariant(label)} />;
+    }
+  }
   switch (icon) {
     case "drive":
       return <HardDrive size={14} color="#c084fc" />;
@@ -63,6 +94,7 @@ export const Sidebar: React.FC<Props> = ({
   drives,
   tagsMap,
   isPs2 = false,
+  isAero = false,
   onNavigateHome,
   onNavigateCinema,
   onNavigatePath,
@@ -148,7 +180,13 @@ export const Sidebar: React.FC<Props> = ({
               title="Arraste para reordenar as guias"
             >
               {isHome ? (
-                <Home size={15} color="var(--accent)" />
+                isAero ? (
+                  <AeroHomeIcon size={18} />
+                ) : (
+                  <Home size={15} color="var(--accent)" />
+                )
+              ) : isAero ? (
+                <AeroCinemaIcon size={18} />
               ) : (
                 <Clapperboard size={15} color={isPs2 ? "#4fc3f0" : "#f5c518"} />
               )}
@@ -207,7 +245,7 @@ export const Sidebar: React.FC<Props> = ({
               }}
               title={`${pin.path} (arraste para reordenar)`}
             >
-              {renderPinIcon(pin.icon)}
+              {renderPinIcon(pin.icon, pin.label, isAero)}
               <span className="sidebar-item-text">{pin.label}</span>
             </button>
           );
@@ -237,16 +275,26 @@ export const Sidebar: React.FC<Props> = ({
                 </div>
               )}
               <div className="drive-row">
-                <HardDrive
-                  size={14}
-                  color={drive.is_current_hd ? "var(--accent)" : "var(--text-muted)"}
-                />
+                {isAero ? (
+                  <AeroDriveIcon size={19} />
+                ) : (
+                  <HardDrive
+                    size={14}
+                    color={drive.is_current_hd ? "var(--accent)" : "var(--text-muted)"}
+                  />
+                )}
                 <span className="drive-name">
                   {drive.name} ({letter})
                 </span>
                 {drive.is_current_hd && <span className="drive-badge">HD</span>}
               </div>
-              <div className="capacity-bar">
+              <div
+                className="capacity-bar"
+                role={isAero ? "progressbar" : undefined}
+                aria-valuenow={isAero ? pct : undefined}
+                aria-valuemin={isAero ? 0 : undefined}
+                aria-valuemax={isAero ? 100 : undefined}
+              >
                 <div className="capacity-fill" style={{ width: `${pct}%` }} />
               </div>
               <div className="drive-meta">
@@ -269,7 +317,11 @@ export const Sidebar: React.FC<Props> = ({
               className={`sidebar-item ${active ? "active" : ""}`}
               onClick={() => onNavigateTag(tag.id)}
             >
-              <span className="tag-dot" style={{ background: tag.color }} />
+              {isAero ? (
+                <AeroTagOrb color={tag.color} size={11} />
+              ) : (
+                <span className="tag-dot" style={{ background: tag.color }} />
+              )}
               <span className="sidebar-item-text">{tag.label}</span>
               {count > 0 && <span className="sidebar-count">{count}</span>}
             </button>
@@ -279,7 +331,7 @@ export const Sidebar: React.FC<Props> = ({
 
       <div className="sidebar-footer">
         <button className="sidebar-item" onClick={onOpenSettings}>
-          <Settings size={15} />
+          {isAero ? <AeroSettingsIcon size={18} /> : <Settings size={15} />}
           <span className="sidebar-item-text">
             {isPs2 ? "Configuração do Sistema" : "Configurações"}
           </span>

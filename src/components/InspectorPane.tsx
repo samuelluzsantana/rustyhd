@@ -19,10 +19,12 @@ import {
 } from "../utils";
 import { ThumbMedia } from "./ThumbMedia";
 import { Ps2Cube, Ps2Glyph } from "./ps2/Ps2Visuals";
+import { AeroDriveIcon } from "./AeroIcons";
 
 interface Props {
   entry: FileEntry | null;
   isPs2?: boolean;
+  isAero?: boolean;
   tags: string[];
   folderSize?: number;
   calculatingSize: boolean;
@@ -37,6 +39,7 @@ interface Props {
 export const InspectorPane: React.FC<Props> = ({
   entry,
   isPs2 = false,
+  isAero = false,
   tags,
   folderSize,
   calculatingSize,
@@ -80,6 +83,16 @@ export const InspectorPane: React.FC<Props> = ({
               <div className="ps2-inspector-empty__title">Informações</div>
               <div style={{ fontSize: 12, color: "var(--ps2-ink-2)" }}>
                 Selecione um arquivo ou pasta no Memory Card para ver os detalhes.
+              </div>
+            </>
+          ) : isAero ? (
+            <>
+              <AeroDriveIcon size={54} />
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-strong)" }}>
+                Visualização Rápida
+              </div>
+              <div style={{ fontSize: 12 }}>
+                Selecione um arquivo ou pasta para ver detalhes, prévia e marcadores.
               </div>
             </>
           ) : (
@@ -126,7 +139,7 @@ export const InspectorPane: React.FC<Props> = ({
         onClick={() => onQuickLook(entry)}
         title="Clique para abrir Quick Look (Espaço)"
       >
-        <ThumbMedia entry={entry} iconSize={46} eager />
+        <ThumbMedia entry={entry} iconSize={46} eager isAero={isAero} />
       </div>
 
       <div>

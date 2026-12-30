@@ -43,6 +43,10 @@ fn default_true() -> bool {
     true
 }
 
+fn default_aero_preset() -> String {
+    "ceu".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Preferences {
     #[serde(default = "default_theme_id")]
@@ -67,6 +71,10 @@ pub struct Preferences {
     pub nav_order: Vec<String>,
     #[serde(default = "default_true")]
     pub ps2_intro_enabled: bool,
+    #[serde(default = "default_aero_preset")]
+    pub aero_preset: String,
+    #[serde(default = "default_true")]
+    pub aero_effects: bool,
 }
 
 impl Default for Preferences {
@@ -83,6 +91,8 @@ impl Default for Preferences {
             show_sidebar: true,
             nav_order: default_nav_order(),
             ps2_intro_enabled: true,
+            aero_preset: default_aero_preset(),
+            aero_effects: true,
         }
     }
 }

@@ -192,6 +192,8 @@
 }
 
 .font-card {
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -226,6 +228,8 @@
 }
 
 .font-card-name {
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   font-weight: 500;
   color: var(--ds-gray-1000, var(--text));
@@ -238,8 +242,10 @@
 .font-card-meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 5px;
   width: 100%;
+  min-width: 0;
 }
 
 .shortcut-grid {

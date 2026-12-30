@@ -16,6 +16,7 @@ import {
 import { splitBreadcrumbs } from "../utils";
 import type { TabTarget } from "../types";
 import { TAG_DEFS } from "../types";
+import { AeroCinemaIcon, AeroHomeIcon, AeroTagOrb } from "./AeroIcons";
 
 interface Props {
   target: TabTarget;
@@ -29,6 +30,7 @@ interface Props {
   inspectorOpen: boolean;
   inspectorAvailable: boolean;
   isPs2?: boolean;
+  isAero?: boolean;
   onBack: () => void;
   onForward: () => void;
   onUp: () => void;
@@ -53,6 +55,7 @@ export const NavBar: React.FC<Props> = ({
   inspectorOpen,
   inspectorAvailable,
   isPs2 = false,
+  isAero = false,
   onBack,
   onForward,
   onUp,
@@ -97,22 +100,47 @@ export const NavBar: React.FC<Props> = ({
   return (
     <div className="navbar">
       <div className="nav-arrows">
-        <button
-          className="icon-btn"
-          disabled={!canBack}
-          onClick={onBack}
-          title="Voltar (Alt+←)"
-        >
-          <ArrowLeft size={15} />
-        </button>
-        <button
-          className="icon-btn"
-          disabled={!canForward}
-          onClick={onForward}
-          title="Avançar (Alt+→)"
-        >
-          <ArrowRight size={15} />
-        </button>
+        {isAero ? (
+          <div className="aero-orb-capsule" role="group" aria-label="Histórico de navegação">
+            <button
+              type="button"
+              className="aero-orb-btn back"
+              disabled={!canBack}
+              onClick={onBack}
+              title="Voltar (Alt+←)"
+            >
+              <ArrowLeft size={16} strokeWidth={2.7} />
+            </button>
+            <button
+              type="button"
+              className="aero-orb-btn forward"
+              disabled={!canForward}
+              onClick={onForward}
+              title="Avançar (Alt+→)"
+            >
+              <ArrowRight size={14} strokeWidth={2.6} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              className="icon-btn"
+              disabled={!canBack}
+              onClick={onBack}
+              title="Voltar (Alt+←)"
+            >
+              <ArrowLeft size={15} />
+            </button>
+            <button
+              className="icon-btn"
+              disabled={!canForward}
+              onClick={onForward}
+              title="Avançar (Alt+→)"
+            >
+              <ArrowRight size={15} />
+            </button>
+          </>
+        )}
         <button
           className="icon-btn"
           disabled={!canUp}
@@ -148,21 +176,27 @@ export const NavBar: React.FC<Props> = ({
           />
         ) : (
           <>
-            <button className="crumb-btn" onClick={onNavigateHome} title="Início">
-              <Home size={13} />
+            <button className="crumb-btn home-crumb" onClick={onNavigateHome} title="Início">
+              {isAero ? <AeroHomeIcon size={15} /> : <Home size={13} />}
             </button>
             {target.kind === "home" && (
               <>
                 <ChevronRight size={13} className="crumb-sep" />
-                <span className="crumb-btn last">Início do HD</span>
+                <span className="crumb-btn last">
+                  <span className="crumb-text">Início do HD</span>
+                </span>
               </>
             )}
             {target.kind === "cinema" && (
               <>
                 <ChevronRight size={13} className="crumb-sep" />
                 <span className="crumb-btn last">
-                  <Clapperboard size={12} color="#f5c518" />
-                  Cinema · Filmes &amp; Séries
+                  {isAero ? (
+                    <AeroCinemaIcon size={14} />
+                  ) : (
+                    <Clapperboard size={12} color="#f5c518" />
+                  )}
+                  <span className="crumb-text">Cinema · Filmes &amp; Séries</span>
                 </span>
               </>
             )}
@@ -170,8 +204,12 @@ export const NavBar: React.FC<Props> = ({
               <>
                 <ChevronRight size={13} className="crumb-sep" />
                 <span className="crumb-btn last">
-                  <Tag size={12} color={tagInfo?.color} />
-                  Tag: {tagInfo?.label ?? target.tag}
+                  {isAero ? (
+                    <AeroTagOrb color={tagInfo?.color ?? "#38bdf8"} size={10} />
+                  ) : (
+                    <Tag size={12} color={tagInfo?.color} />
+                  )}
+                  <span className="crumb-text">Tag: {tagInfo?.label ?? target.tag}</span>
                 </span>
               </>
             )}
@@ -181,8 +219,9 @@ export const NavBar: React.FC<Props> = ({
                 <button
                   className={`crumb-btn ${idx === crumbs.length - 1 ? "last" : ""}`}
                   onClick={() => onNavigatePath(c.path)}
+                  title={c.path}
                 >
-                  {c.label}
+                  <span className="crumb-text">{c.label}</span>
                 </button>
               </React.Fragment>
             ))}
@@ -248,7 +287,9 @@ export const NavBar: React.FC<Props> = ({
           onClick={onToggleSidebar}
         >
           {isPs2 && <span className={`ps2-led-dot ${sidebarOpen ? "cyan" : ""}`} />}
-          <PanelLeft size={15} />
+          {isAero && <span className="panel-led" aria-hidden="true" />}
+          <PanelLeft size={isAero ? 14 : 15} />
+          {isAero && <span>Painel</span>}
         </button>
 
         <button
@@ -275,7 +316,9 @@ export const NavBar: React.FC<Props> = ({
               className={`ps2-led-dot ${inspectorAvailable && inspectorOpen ? "cyan" : ""}`}
             />
           )}
-          <PanelRight size={15} />
+          {isAero && <span className="panel-led" aria-hidden="true" />}
+          <PanelRight size={isAero ? 14 : 15} />
+          {isAero && <span>Prévia</span>}
         </button>
       </div>
     </div>

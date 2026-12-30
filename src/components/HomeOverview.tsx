@@ -5,10 +5,20 @@ import type { CinemaLibrary, FileEntry, HdOverview } from "../types";
 import { TAG_DEFS } from "../types";
 import { formatBytes, getDisplayTitle } from "../utils";
 import { ThumbMedia } from "./ThumbMedia";
+import {
+  AeroCinemaIcon,
+  AeroDriveIcon,
+  AeroFolderIcon,
+  AeroImageIcon,
+  AeroMovieIcon,
+  AeroSeriesIcon,
+  detectFolderVariant,
+} from "./AeroIcons";
 
 interface Props {
   overview: HdOverview | null;
   loading: boolean;
+  isAero?: boolean;
   selectedPaths: Set<string>;
   tagsMap: Record<string, string[]>;
   onSelect: (entry: FileEntry, multi: boolean) => void;
@@ -24,6 +34,7 @@ interface Props {
 export const HomeOverview: React.FC<Props> = ({
   overview,
   loading,
+  isAero = false,
   selectedPaths,
   tagsMap,
   onSelect,
@@ -91,7 +102,7 @@ export const HomeOverview: React.FC<Props> = ({
         title={entry.path}
       >
         <div className="media-thumb">
-          <ThumbMedia entry={entry} iconSize={38} />
+          <ThumbMedia entry={entry} iconSize={38} isAero={isAero} />
           {entry.parsed_year && (
             <span className="thumb-badge-tl">{entry.parsed_year}</span>
           )}
@@ -148,7 +159,7 @@ export const HomeOverview: React.FC<Props> = ({
         <div className="hero-top">
           <div className="hero-title-group">
             <div className="hero-drive-icon">
-              <HardDrive size={24} />
+              {isAero ? <AeroDriveIcon size={36} /> : <HardDrive size={24} />}
             </div>
             <div>
               <h1 className="hero-title">
@@ -176,7 +187,14 @@ export const HomeOverview: React.FC<Props> = ({
         </div>
 
         {drive && (
-          <div className="capacity-bar" style={{ height: 6, marginTop: 14 }}>
+          <div
+            className="capacity-bar"
+            role={isAero ? "progressbar" : undefined}
+            aria-valuenow={isAero ? pct : undefined}
+            aria-valuemin={isAero ? 0 : undefined}
+            aria-valuemax={isAero ? 100 : undefined}
+            style={{ height: isAero ? 10 : 6, marginTop: 14 }}
+          >
             <div className="capacity-fill" style={{ width: `${pct}%` }} />
           </div>
         )}
@@ -188,7 +206,7 @@ export const HomeOverview: React.FC<Props> = ({
               onNavigatePath(filmesFolder?.path ?? overview.hd_root)
             }
           >
-            <Film size={14} color="#c084fc" />
+            {isAero ? <AeroMovieIcon size={16} /> : <Film size={14} color="#c084fc" />}
             <strong>{overview.counts.movies}</strong> Filmes
           </button>
           <button
@@ -197,21 +215,21 @@ export const HomeOverview: React.FC<Props> = ({
               onNavigatePath(seriesFolder?.path ?? overview.hd_root)
             }
           >
-            <Tv size={14} color="#60a5fa" />
+            {isAero ? <AeroSeriesIcon size={16} /> : <Tv size={14} color="#60a5fa" />}
             <strong>{overview.counts.series}</strong> Episódios
           </button>
           <button
             className="stat-chip"
             onClick={() => onNavigatePath(overview.hd_root)}
           >
-            <Image size={14} color="#34d399" />
+            {isAero ? <AeroImageIcon size={16} /> : <Image size={14} color="#34d399" />}
             <strong>{overview.counts.images}</strong> Imagens
           </button>
           <button
             className="stat-chip"
             onClick={() => onNavigatePath(overview.hd_root)}
           >
-            <Folder size={14} color="#f5b942" />
+            {isAero ? <AeroFolderIcon size={16} /> : <Folder size={14} color="#f5b942" />}
             <strong>{overview.counts.folders}</strong> Pastas
           </button>
           <div className="stat-chip" style={{ cursor: "default" }}>
@@ -224,8 +242,8 @@ export const HomeOverview: React.FC<Props> = ({
       <section className="home-cinema-card">
         <div className="home-cinema-info">
           <div className="home-cinema-eyebrow">
-            <Clapperboard size={14} color="#f5c518" />
-            <span>CATÁLOGO CINEMA · IMDb EM PT-BR</span>
+            {isAero ? <AeroCinemaIcon size={15} /> : <Clapperboard size={14} color="#f5c518" />}
+            <span>{isAero ? "AERO MEDIA CENTER · IMDb EM PT-BR" : "CATÁLOGO CINEMA · IMDb EM PT-BR"}</span>
           </div>
           <h2 className="home-cinema-title">Modo Cinema</h2>
           <p className="home-cinema-desc">
@@ -309,11 +327,15 @@ export const HomeOverview: React.FC<Props> = ({
                   onDoubleClick={() => onNavigatePath(folder.path)}
                   onContextMenu={(e) => onContextMenu(e, folder)}
                 >
-                  <Folder
-                    size={26}
-                    color="#f5b942"
-                    fill="rgba(245,185,66,0.22)"
-                  />
+                  {isAero ? (
+                    <AeroFolderIcon size={30} variant={detectFolderVariant(folder.name)} />
+                  ) : (
+                    <Folder
+                      size={26}
+                      color="#f5b942"
+                      fill="rgba(245,185,66,0.22)"
+                    />
+                  )}
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="card-title">{folder.name}</div>
                     <div style={{ fontSize: 11, color: "var(--text-dim)" }}>
