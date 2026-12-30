@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Clapperboard,
   Home,
+  PanelLeft,
+  PanelRight,
   RefreshCw,
   Search,
   Tag,
@@ -23,6 +25,10 @@ interface Props {
   searchQuery: string;
   searchAllHd: boolean;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
+  sidebarOpen: boolean;
+  inspectorOpen: boolean;
+  inspectorAvailable: boolean;
+  isPs2?: boolean;
   onBack: () => void;
   onForward: () => void;
   onUp: () => void;
@@ -31,6 +37,8 @@ interface Props {
   onNavigatePath: (path: string) => void;
   onSearchChange: (q: string) => void;
   onToggleSearchScope: () => void;
+  onToggleSidebar: () => void;
+  onToggleInspector: () => void;
 }
 
 export const NavBar: React.FC<Props> = ({
@@ -41,6 +49,10 @@ export const NavBar: React.FC<Props> = ({
   searchQuery,
   searchAllHd,
   searchInputRef,
+  sidebarOpen,
+  inspectorOpen,
+  inspectorAvailable,
+  isPs2 = false,
   onBack,
   onForward,
   onUp,
@@ -49,6 +61,8 @@ export const NavBar: React.FC<Props> = ({
   onNavigatePath,
   onSearchChange,
   onToggleSearchScope,
+  onToggleSidebar,
+  onToggleInspector,
 }) => {
   const [editing, setEditing] = useState(false);
   const [pathDraft, setPathDraft] = useState("");
@@ -218,6 +232,51 @@ export const NavBar: React.FC<Props> = ({
             {searchAllHd ? "HD todo" : "Pasta"}
           </button>
         )}
+      </div>
+
+      <div className="panel-toggles">
+        <button
+          type="button"
+          className={`panel-toggle-btn ${sidebarOpen ? "active" : "inactive"}`}
+          aria-pressed={sidebarOpen}
+          aria-label={sidebarOpen ? "Ocultar barra lateral" : "Mostrar barra lateral"}
+          title={
+            sidebarOpen
+              ? "Ocultar barra lateral (Ctrl+B)"
+              : "Mostrar barra lateral (Ctrl+B)"
+          }
+          onClick={onToggleSidebar}
+        >
+          {isPs2 && <span className={`ps2-led-dot ${sidebarOpen ? "cyan" : ""}`} />}
+          <PanelLeft size={15} />
+        </button>
+
+        <button
+          type="button"
+          className={`panel-toggle-btn ${inspectorAvailable && inspectorOpen ? "active" : "inactive"}`}
+          disabled={!inspectorAvailable}
+          aria-pressed={inspectorAvailable && inspectorOpen}
+          aria-label={
+            inspectorOpen
+              ? "Ocultar painel de informações"
+              : "Mostrar painel de informações"
+          }
+          title={
+            !inspectorAvailable
+              ? "Painel de informações indisponível no modo Cinema"
+              : inspectorOpen
+                ? "Ocultar painel de informações (Ctrl+I)"
+                : "Mostrar painel de informações (Ctrl+I)"
+          }
+          onClick={onToggleInspector}
+        >
+          {isPs2 && (
+            <span
+              className={`ps2-led-dot ${inspectorAvailable && inspectorOpen ? "cyan" : ""}`}
+            />
+          )}
+          <PanelRight size={15} />
+        </button>
       </div>
     </div>
   );

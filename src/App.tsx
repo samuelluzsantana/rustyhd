@@ -70,13 +70,35 @@ const DEFAULT_PREFS: Preferences = {
   show_hidden: false,
   default_view: "catalog",
   show_inspector: true,
+  show_sidebar: true,
   ps2_intro_enabled: true,
 };
+
+function readStoredPanelFlag(key: string, fallback: boolean): boolean {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
+function writeStoredPanelFlag(key: string, value: boolean) {
+  try {
+    window.localStorage.setItem(key, value ? "1" : "0");
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export default function App() {
   const [ctx, setCtx] = useState<AppContext | null>(null);
   const [drives, setDrives] = useState<DriveInfo[]>([]);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    readStoredPanelFlag("rustyhd.show_sidebar", true)
+  );
   const [isMaximized, setIsMaximized] = useState(false);
 
   const [tabs, setTabs] = useState<BrowserTab[]>([
@@ -100,7 +122,9 @@ export default function App() {
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [viewMode, setViewMode] = useState<ViewMode>("catalog");
-  const [showInspector, setShowInspector] = useState(true);
+  const [showInspector, setShowInspector] = useState<boolean>(() =>
+    readStoredPanelFlag("rustyhd.show_inspector", true)
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchAllHd, setSearchAllHd] = useState(false);
@@ -201,7 +225,12 @@ export default function App() {
         setCtx(context);
         setDrives(driveList);
         setViewMode(context.state.preferences.default_view);
-        setShowInspector(context.state.preferences.show_inspector);
+        const savedSidebar = context.state.preferences.show_sidebar ?? true;
+        const savedInspector = context.state.preferences.show_inspector;
+        setSidebarOpen(savedSidebar);
+        setShowInspector(savedInspector);
+        writeStoredPanelFlag("rustyhd.show_sidebar", savedSidebar);
+        writeStoredPanelFlag("rustyhd.show_inspector", savedInspector);
         const initialThemeId = context.state.preferences.theme_id ?? "normal";
         const introEnabled = context.state.preferences.ps2_intro_enabled ?? true;
         prevThemeIdRef.current = initialThemeId;
@@ -734,6 +763,38 @@ export default function App() {
         return;
       }
 
+      if (!bigPicture && e.ctrlKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setSidebarOpen((prev) => {
+          const next = !prev;
+          writeStoredPanelFlag("rustyhd.show_sidebar", next);
+          api.savePreferences({ ...prefs, show_sidebar: next }).then((updated) => {
+            setCtx((c) => (c ? { ...c, state: updated } : c));
+          }).catch(() => {});
+          return next;
+        });
+        return;
+      }
+
+      if (
+        !bigPicture &&
+        ((e.ctrlKey && e.key.toLowerCase() === "i") ||
+          (e.altKey && e.key.toLowerCase() === "p"))
+      ) {
+        if (activeTab.target.kind !== "cinema") {
+          e.preventDefault();
+          setShowInspector((prev) => {
+            const next = !prev;
+            writeStoredPanelFlag("rustyhd.show_inspector", next);
+            api.savePreferences({ ...prefs, show_inspector: next }).then((updated) => {
+              setCtx((c) => (c ? { ...c, state: updated } : c));
+            }).catch(() => {});
+            return next;
+          });
+        }
+        return;
+      }
+
       if (e.ctrlKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -859,7 +920,36 @@ export default function App() {
     handleToggleBigPicture,
     isPs2,
     ps2Mc3dOpen,
+    prefs,
   ]);
+
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      writeStoredPanelFlag("rustyhd.show_sidebar", next);
+      api
+        .savePreferences({ ...prefs, show_sidebar: next })
+        .then((updated) => {
+          setCtx((c) => (c ? { ...c, state: updated } : c));
+        })
+        .catch(() => {});
+      return next;
+    });
+  }, [prefs]);
+
+  const handleToggleInspector = useCallback(() => {
+    setShowInspector((prev) => {
+      const next = !prev;
+      writeStoredPanelFlag("rustyhd.show_inspector", next);
+      api
+        .savePreferences({ ...prefs, show_inspector: next })
+        .then((updated) => {
+          setCtx((c) => (c ? { ...c, state: updated } : c));
+        })
+        .catch(() => {});
+      return next;
+    });
+  }, [prefs]);
 
   // QuickLook prev/next navigation
   const qlList = activeTab.target.kind === "home" && !isSearchOverlay
@@ -895,14 +985,12 @@ export default function App() {
         <TitleBar
           tabs={tabs}
           activeTabId={activeTabId}
-          sidebarOpen={sidebarOpen}
           isMaximized={isMaximized}
           isPs2={isPs2}
           ps2Crt={ps2Crt}
           onTogglePs2Crt={() => setPs2Crt((v) => !v)}
           onReplayPs2Boot={() => setPs2Booting(true)}
           onOpenPs2MemoryCard3d={() => setPs2Mc3dOpen(true)}
-          onToggleSidebar={() => setSidebarOpen((v) => !v)}
           onSelectTab={setActiveTabId}
           onCloseTab={closeTab}
           onNewTab={() => openNewTab(activeTab.target)}
@@ -920,6 +1008,10 @@ export default function App() {
           searchQuery={searchQuery}
           searchAllHd={searchAllHd}
           searchInputRef={searchInputRef}
+          sidebarOpen={sidebarOpen}
+          inspectorOpen={showInspector}
+          inspectorAvailable={activeTab.target.kind !== "cinema"}
+          isPs2={isPs2}
           onBack={goBack}
           onForward={goForward}
           onUp={goUp}
@@ -931,26 +1023,33 @@ export default function App() {
           onNavigatePath={(path) => navigate({ kind: "folder", path })}
           onSearchChange={setSearchQuery}
           onToggleSearchScope={() => setSearchAllHd((v) => !v)}
+          onToggleSidebar={handleToggleSidebar}
+          onToggleInspector={handleToggleInspector}
         />
       )}
 
       <div className="workspace">
-        {!bigPicture && sidebarOpen && (
-          <Sidebar
-            target={activeTab.target}
-            pinned={pinned}
-            navOrder={prefs.nav_order ?? ["home", "cinema"]}
-            drives={drives}
-            tagsMap={tagsMap}
-            isPs2={isPs2}
-            onNavigateHome={() => navigate({ kind: "home" })}
-            onNavigateCinema={() => navigate({ kind: "cinema" })}
-            onNavigatePath={(path) => navigate({ kind: "folder", path })}
-            onNavigateTag={(tag) => navigate({ kind: "tag", tag })}
-            onReorderNav={handleReorderNav}
-            onReorderPinned={handleReorderPinned}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+        {!bigPicture && (
+          <div
+            className={`side-panel-slot left ${sidebarOpen ? "open" : "collapsed"}`}
+            aria-hidden={!sidebarOpen}
+          >
+            <Sidebar
+              target={activeTab.target}
+              pinned={pinned}
+              navOrder={prefs.nav_order ?? ["home", "cinema"]}
+              drives={drives}
+              tagsMap={tagsMap}
+              isPs2={isPs2}
+              onNavigateHome={() => navigate({ kind: "home" })}
+              onNavigateCinema={() => navigate({ kind: "cinema" })}
+              onNavigatePath={(path) => navigate({ kind: "folder", path })}
+              onNavigateTag={(tag) => navigate({ kind: "tag", tag })}
+              onReorderNav={handleReorderNav}
+              onReorderPinned={handleReorderPinned}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          </div>
         )}
 
         <main className="main-pane">
@@ -985,11 +1084,7 @@ export default function App() {
               onSortFieldChange={setSortField}
               onToggleSortDir={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
               onViewModeChange={setViewMode}
-              onToggleInspector={() => {
-                const next = !showInspector;
-                setShowInspector(next);
-                handleSavePrefs({ ...prefs, show_inspector: next });
-              }}
+              onToggleInspector={handleToggleInspector}
             />
           )}
 
@@ -1179,22 +1274,27 @@ export default function App() {
           </div>
         </main>
 
-        {!bigPicture && showInspector && activeTab.target.kind !== "cinema" && (
-          <InspectorPane
-            entry={primarySelected}
-            isPs2={isPs2}
-            tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
-            folderSize={primarySelected ? folderSizes[primarySelected.path] : undefined}
-            calculatingSize={
-              primarySelected ? calculatingSizes.has(primarySelected.path) : false
-            }
-            onToggleTag={handleToggleTag}
-            onOpen={handleOpenEntry}
-            onQuickLook={(entry) => setQuickLookEntry(entry)}
-            onRevealExplorer={handleRevealExplorer}
-            onCalculateFolderSize={handleCalculateFolderSize}
-            onToast={(m) => showToast(m)}
-          />
+        {!bigPicture && (
+          <div
+            className={`side-panel-slot right ${showInspector && activeTab.target.kind !== "cinema" ? "open" : "collapsed"}`}
+            aria-hidden={!(showInspector && activeTab.target.kind !== "cinema")}
+          >
+            <InspectorPane
+              entry={primarySelected}
+              isPs2={isPs2}
+              tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
+              folderSize={primarySelected ? folderSizes[primarySelected.path] : undefined}
+              calculatingSize={
+                primarySelected ? calculatingSizes.has(primarySelected.path) : false
+              }
+              onToggleTag={handleToggleTag}
+              onOpen={handleOpenEntry}
+              onQuickLook={(entry) => setQuickLookEntry(entry)}
+              onRevealExplorer={handleRevealExplorer}
+              onCalculateFolderSize={handleCalculateFolderSize}
+              onToast={(m) => showToast(m)}
+            />
+          </div>
         )}
       </div>
 

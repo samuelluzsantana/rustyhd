@@ -2943,3 +2943,92 @@ input {
   color: var(--accent);
   background: var(--accent-soft);
 }
+
+/* ========== TOGGLE DOS PAINÉIS LATERAIS (TRANSIÇÃO SUAVE) ========== */
+.side-panel-slot {
+  flex-shrink: 0;
+  display: flex;
+  overflow: hidden;
+  transition:
+    width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+
+.side-panel-slot.left.open {
+  width: 224px;
+  opacity: 1;
+}
+
+.side-panel-slot.right.open {
+  width: 288px;
+  opacity: 1;
+}
+
+.side-panel-slot.collapsed {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.side-panel-slot.left > .sidebar {
+  width: 224px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.side-panel-slot.right > .inspector {
+  width: 288px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.panel-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.panel-toggle-btn {
+  height: 30px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    opacity var(--transition),
+    box-shadow var(--transition);
+  flex-shrink: 0;
+}
+
+.panel-toggle-btn.inactive {
+  opacity: 0.58;
+}
+
+.panel-toggle-btn:hover:not(:disabled) {
+  opacity: 1;
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.panel-toggle-btn.active {
+  opacity: 1;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.panel-toggle-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}

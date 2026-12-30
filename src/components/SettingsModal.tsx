@@ -555,6 +555,14 @@ export const SettingsModal: React.FC<Props> = ({
                       <span>Lixeira</span>
                       <GeistKbd keys={["Del"]} />
                     </div>
+                    <div className="shortcut-row">
+                      <span>Barra lateral</span>
+                      <GeistKbd keys={["Ctrl", "B"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Painel de informações</span>
+                      <GeistKbd keys={["Ctrl", "I"]} />
+                    </div>
                   </div>
                 </section>
 

@@ -6,7 +6,6 @@ import {
   Home,
   Minus,
   Palette,
-  PanelLeft,
   Plus,
   Square,
   Copy,
@@ -20,14 +19,12 @@ import { Ps2Clock, Ps2Logo } from "./ps2/Ps2Visuals";
 interface Props {
   tabs: BrowserTab[];
   activeTabId: string;
-  sidebarOpen: boolean;
   isMaximized: boolean;
   isPs2?: boolean;
   ps2Crt?: boolean;
   onTogglePs2Crt?: () => void;
   onReplayPs2Boot?: () => void;
   onOpenPs2MemoryCard3d?: () => void;
-  onToggleSidebar: () => void;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onNewTab: () => void;
@@ -38,14 +35,12 @@ interface Props {
 export const TitleBar: React.FC<Props> = ({
   tabs,
   activeTabId,
-  sidebarOpen,
   isMaximized,
   isPs2 = false,
   ps2Crt = true,
   onTogglePs2Crt,
   onReplayPs2Boot,
   onOpenPs2MemoryCard3d,
-  onToggleSidebar,
   onSelectTab,
   onCloseTab,
   onNewTab,
@@ -82,14 +77,6 @@ export const TitleBar: React.FC<Props> = ({
 
   return (
     <div className="titlebar" data-tauri-drag-region>
-      <button
-        className={`icon-btn ${sidebarOpen ? "active" : ""}`}
-        onClick={onToggleSidebar}
-        title="Mostrar/ocultar barra lateral"
-      >
-        <PanelLeft size={16} />
-      </button>
-
       {isPs2 ? (
         <button
           type="button"

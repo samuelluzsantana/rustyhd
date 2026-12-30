@@ -61,6 +61,8 @@ pub struct Preferences {
     pub default_view: String,  // "catalog" | "grid" | "list"
     #[serde(default = "default_true")]
     pub show_inspector: bool,
+    #[serde(default = "default_true")]
+    pub show_sidebar: bool,
     #[serde(default = "default_nav_order")]
     pub nav_order: Vec<String>,
     #[serde(default = "default_true")]
@@ -78,6 +80,7 @@ impl Default for Preferences {
             show_hidden: false,
             default_view: default_view_mode(),
             show_inspector: true,
+            show_sidebar: true,
             nav_order: default_nav_order(),
             ps2_intro_enabled: true,
         }

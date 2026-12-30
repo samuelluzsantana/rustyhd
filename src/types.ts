@@ -56,6 +56,7 @@ export interface Preferences {
   show_hidden: boolean;
   default_view: ViewMode;
   show_inspector: boolean;
+  show_sidebar?: boolean;
   nav_order?: string[];
   ps2_intro_enabled?: boolean;
 }
