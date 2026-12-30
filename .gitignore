@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.rustyhd-data/
+src-tauri/target/
+*.log
+Thumbs.db
+.DS_Store

@@ -1,0 +1,38 @@
+[package]
+name = "rustyhd"
+version = "1.0.0"
+description = "Visualizador e explorador portatil de HD externo com estetica rustyfiles"
+edition = "2021"
+
+[lib]
+name = "rustyhd_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "rustyhd"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+window-vibrancy = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
+sysinfo = "0.33"
+walkdir = "2"
+trash = "5"
+open = "5"
+md-5 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "ico"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

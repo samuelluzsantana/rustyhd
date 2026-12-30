@@ -1,0 +1,198 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronRight,
+  Home,
+  RefreshCw,
+  Search,
+  Tag,
+  X,
+} from "lucide-react";
+import { splitBreadcrumbs } from "../utils";
+import type { TabTarget } from "../types";
+import { TAG_DEFS } from "../types";
+
+interface Props {
+  target: TabTarget;
+  canBack: boolean;
+  canForward: boolean;
+  canUp: boolean;
+  searchQuery: string;
+  searchAllHd: boolean;
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  onBack: () => void;
+  onForward: () => void;
+  onUp: () => void;
+  onRefresh: () => void;
+  onNavigateHome: () => void;
+  onNavigatePath: (path: string) => void;
+  onSearchChange: (q: string) => void;
+  onToggleSearchScope: () => void;
+}
+
+export const NavBar: React.FC<Props> = ({
+  target,
+  canBack,
+  canForward,
+  canUp,
+  searchQuery,
+  searchAllHd,
+  searchInputRef,
+  onBack,
+  onForward,
+  onUp,
+  onRefresh,
+  onNavigateHome,
+  onNavigatePath,
+  onSearchChange,
+  onToggleSearchScope,
+}) => {
+  const [editing, setEditing] = useState(false);
+  const [pathDraft, setPathDraft] = useState("");
+  const editRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editing) {
+      setTimeout(() => {
+        editRef.current?.focus();
+        editRef.current?.select();
+      }, 10);
+    }
+  }, [editing]);
+
+  const startEditing = () => {
+    setPathDraft(target.kind === "folder" ? target.path : "");
+    setEditing(true);
+  };
+
+  const commitEdit = () => {
+    const trimmed = pathDraft.trim();
+    setEditing(false);
+    if (trimmed) {
+      onNavigatePath(trimmed);
+    }
+  };
+
+  const crumbs = target.kind === "folder" ? splitBreadcrumbs(target.path) : [];
+  const tagInfo =
+    target.kind === "tag" ? TAG_DEFS.find((t) => t.id === target.tag) : undefined;
+
+  return (
+    <div className="navbar">
+      <div className="nav-arrows">
+        <button
+          className="icon-btn"
+          disabled={!canBack}
+          onClick={onBack}
+          title="Voltar (Alt+←)"
+        >
+          <ArrowLeft size={15} />
+        </button>
+        <button
+          className="icon-btn"
+          disabled={!canForward}
+          onClick={onForward}
+          title="Avançar (Alt+→)"
+        >
+          <ArrowRight size={15} />
+        </button>
+        <button
+          className="icon-btn"
+          disabled={!canUp}
+          onClick={onUp}
+          title="Pasta acima (Alt+↑)"
+        >
+          <ArrowUp size={15} />
+        </button>
+        <button className="icon-btn" onClick={onRefresh} title="Atualizar (F5)">
+          <RefreshCw size={14} />
+        </button>
+      </div>
+
+      <div
+        className={`breadcrumb-pill ${editing ? "editing" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !editing) startEditing();
+        }}
+        title="Clique no espaço vazio para digitar um caminho"
+      >
+        {editing ? (
+          <input
+            ref={editRef}
+            className="path-input"
+            value={pathDraft}
+            placeholder="Ex: H:\Filmes"
+            onChange={(e) => setPathDraft(e.target.value)}
+            onBlur={() => setEditing(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitEdit();
+              if (e.key === "Escape") setEditing(false);
+            }}
+          />
+        ) : (
+          <>
+            <button className="crumb-btn" onClick={onNavigateHome} title="Início">
+              <Home size={13} />
+            </button>
+            {target.kind === "home" && (
+              <>
+                <ChevronRight size={13} className="crumb-sep" />
+                <span className="crumb-btn last">Início do HD</span>
+              </>
+            )}
+            {target.kind === "tag" && (
+              <>
+                <ChevronRight size={13} className="crumb-sep" />
+                <span className="crumb-btn last">
+                  <Tag size={12} color={tagInfo?.color} />
+                  Tag: {tagInfo?.label ?? target.tag}
+                </span>
+              </>
+            )}
+            {crumbs.map((c, idx) => (
+              <React.Fragment key={c.path}>
+                <ChevronRight size={13} className="crumb-sep" />
+                <button
+                  className={`crumb-btn ${idx === crumbs.length - 1 ? "last" : ""}`}
+                  onClick={() => onNavigatePath(c.path)}
+                >
+                  {c.label}
+                </button>
+              </React.Fragment>
+            ))}
+          </>
+        )}
+      </div>
+
+      <div className="search-box">
+        <Search size={14} color="var(--text-dim)" />
+        <input
+          ref={searchInputRef}
+          className="search-input"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={searchAllHd ? "Buscar no HD inteiro..." : "Filtrar pasta..."}
+        />
+        {searchQuery && (
+          <button
+            className="icon-btn"
+            style={{ width: 20, height: 20 }}
+            onClick={() => onSearchChange("")}
+            title="Limpar busca"
+          >
+            <X size={12} />
+          </button>
+        )}
+        <button
+          className={`scope-toggle ${searchAllHd ? "hd" : ""}`}
+          onClick={onToggleSearchScope}
+          title="Alternar entre filtrar esta pasta ou buscar recursivamente em todo o HD"
+        >
+          {searchAllHd ? "HD todo" : "Pasta"}
+        </button>
+      </div>
+    </div>
+  );
+};

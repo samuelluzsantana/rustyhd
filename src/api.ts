@@ -1,0 +1,96 @@
+import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import type {
+  AppContext,
+  ClearCacheResult,
+  CopyMoveResult,
+  DirListing,
+  DriveInfo,
+  FileEntry,
+  FolderSizeResult,
+  HashResult,
+  HdOverview,
+  ItemDetails,
+  PersistedState,
+  Preferences,
+  SearchResult,
+  TextPreviewResult,
+} from "./types";
+
+const thumbMemoryCache = new Map<string, string>();
+const thumbInFlight = new Map<string, Promise<string | null>>();
+
+export function getCachedThumbUrl(path: string): string | null {
+  return thumbMemoryCache.get(path) ?? null;
+}
+
+export function clearThumbMemoryCache() {
+  thumbMemoryCache.clear();
+  thumbInFlight.clear();
+}
+
+export async function loadThumbnailUrl(path: string): Promise<string | null> {
+  if (thumbMemoryCache.has(path)) {
+    return thumbMemoryCache.get(path)!;
+  }
+  const existing = thumbInFlight.get(path);
+  if (existing) {
+    return existing;
+  }
+  const promise = invoke<string>("get_thumbnail", { path })
+    .then((localJpg) => {
+      const url = convertFileSrc(localJpg);
+      thumbMemoryCache.set(path, url);
+      return url;
+    })
+    .catch(() => null)
+    .finally(() => {
+      thumbInFlight.delete(path);
+    });
+
+  thumbInFlight.set(path, promise);
+  return promise;
+}
+
+export function toAssetUrl(localPath: string): string {
+  return convertFileSrc(localPath);
+}
+
+export const api = {
+  getAppContext: () => invoke<AppContext>("get_app_context"),
+  listDrives: () => invoke<DriveInfo[]>("list_drives"),
+  listDirectory: (path: string, showHidden: boolean) =>
+    invoke<DirListing>("list_directory", { path, showHidden }),
+  getHdOverview: (root?: string) =>
+    invoke<HdOverview>("get_hd_overview", { root: root ?? null }),
+  searchFiles: (root: string, query: string, maxResults = 200) =>
+    invoke<SearchResult>("search_files", { root, query, maxResults }),
+  getItemDetails: (path: string) =>
+    invoke<ItemDetails>("get_item_details", { path }),
+  calculateFolderSize: (path: string) =>
+    invoke<FolderSizeResult>("calculate_folder_size", { path }),
+  calculateHashes: (path: string) =>
+    invoke<HashResult>("calculate_hashes", { path }),
+  readTextPreview: (path: string) =>
+    invoke<TextPreviewResult>("read_text_preview", { path }),
+  openItem: (path: string) => invoke<void>("open_item", { path }),
+  revealInExplorer: (path: string) =>
+    invoke<void>("reveal_in_explorer", { path }),
+  createFolder: (parent: string, name: string) =>
+    invoke<string>("create_folder", { parent, name }),
+  renameItem: (path: string, newName: string) =>
+    invoke<string>("rename_item", { path, newName }),
+  copyOrMoveItems: (sources: string[], destDir: string, isMove: boolean) =>
+    invoke<CopyMoveResult>("copy_or_move_items", { sources, destDir, isMove }),
+  deleteToTrash: (paths: string[]) =>
+    invoke<void>("delete_to_trash", { paths }),
+  setItemTags: (path: string, tags: string[]) =>
+    invoke<PersistedState>("set_item_tags", { path, tags }),
+  togglePin: (path: string, label: string) =>
+    invoke<PersistedState>("toggle_pin", { path, label }),
+  savePreferences: (preferences: Preferences) =>
+    invoke<PersistedState>("save_preferences", { preferences }),
+  clearThumbnailCache: () =>
+    invoke<ClearCacheResult>("clear_thumbnail_cache"),
+  listTaggedItems: (tag: string) =>
+    invoke<FileEntry[]>("list_tagged_items", { tag }),
+};
