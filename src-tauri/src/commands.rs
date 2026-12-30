@@ -1315,6 +1315,7 @@ mod tests {
         assert_eq!(parsed.pinned.len(), 1);
         assert_eq!(parsed.tags.get(r"H:\Filmes\Flow (2024).mkv").unwrap(), &vec!["purple".to_string()]);
         assert_eq!(parsed.preferences.theme_id, "normal");
+        assert_eq!(parsed.preferences.font_family, "geist");
         assert!(parsed.preferences.custom_colors.is_none());
         assert_eq!(parsed.preferences.default_view, "catalog");
     }

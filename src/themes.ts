@@ -1,7 +1,68 @@
 import type { CSSProperties } from "react";
-import type { ThemeColors } from "./types";
+import type { FontFamilyId, ThemeColors } from "./types";
 
-export type StyleKind = "default" | "terminal" | "dock" | "tiling" | "win98" | "aero";
+export type StyleKind =
+  | "default"
+  | "geist"
+  | "terminal"
+  | "dock"
+  | "tiling"
+  | "win98"
+  | "aero";
+
+export interface FontOption {
+  id: FontFamilyId;
+  name: string;
+  tag: string;
+  sample: string;
+  stack: string;
+}
+
+export const FONT_OPTIONS: FontOption[] = [
+  {
+    id: "geist",
+    name: "Geist",
+    tag: "Padrão",
+    sample: "Aa 0123",
+    stack:
+      '"Geist Variable", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  },
+  {
+    id: "geist-mono",
+    name: "Geist Mono",
+    tag: "Mono",
+    sample: "0xFF 42",
+    stack: '"Geist Mono Variable", "Geist Mono", "Cascadia Code", Consolas, monospace',
+  },
+  {
+    id: "segoe",
+    name: "Segoe UI",
+    tag: "Win 11",
+    sample: "Aa 0123",
+    stack: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
+  },
+  {
+    id: "system",
+    name: "Sistema",
+    tag: "Nativa",
+    sample: "Aa 0123",
+    stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  },
+  {
+    id: "mono",
+    name: "Cascadia",
+    tag: "Terminal",
+    sample: "fn main()",
+    stack: '"Cascadia Code", Consolas, "Courier New", monospace',
+  },
+];
+
+export function getFontOption(fontId?: string): FontOption {
+  return (
+    FONT_OPTIONS.find((f) => f.id === fontId) ??
+    FONT_OPTIONS[0]
+  );
+}
 
 export interface ThemePreset {
   id: string;
@@ -228,6 +289,36 @@ export const WINRUST_THEMES: ThemePreset[] = [
       dim: "#88889a",
     },
   },
+  {
+    id: "geist-dark",
+    name: "Geist Dark",
+    isLight: false,
+    styleKind: "geist",
+    colors: {
+      bg: "#0a0a0a",
+      line: "#262626",
+      hover: "#171717",
+      active: "#222222",
+      accent: "#0070f3",
+      text: "#ededed",
+      dim: "#888888",
+    },
+  },
+  {
+    id: "geist-light",
+    name: "Geist Light",
+    isLight: true,
+    styleKind: "geist",
+    colors: {
+      bg: "#ffffff",
+      line: "#eaeaea",
+      hover: "#f5f5f5",
+      active: "#ebebeb",
+      accent: "#0070f3",
+      text: "#171717",
+      dim: "#666666",
+    },
+  },
 ];
 
 export interface ColorFieldMeta {
@@ -321,7 +412,8 @@ export function resolveTheme(
 export function computeThemeCssVars(
   themeId: string,
   customColors: ThemeColors | null | undefined,
-  glassOpacity: number
+  glassOpacity: number,
+  fontFamily?: FontFamilyId | string
 ): CSSProperties {
   const { preset, colors, isLight, styleKind } = resolveTheme(
     themeId,
@@ -336,16 +428,16 @@ export function computeThemeCssVars(
       ? { sm: "0px", md: "0px", lg: "0px", pill: "0px", shell: "0px" }
       : styleKind === "terminal" || styleKind === "tiling"
         ? { sm: "3px", md: "4px", lg: "6px", pill: "4px", shell: "6px" }
-        : styleKind === "dock"
-          ? { sm: "8px", md: "12px", lg: "16px", pill: "999px", shell: "14px" }
-          : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
+        : styleKind === "geist"
+          ? { sm: "5px", md: "6px", lg: "8px", pill: "999px", shell: "10px" }
+          : styleKind === "dock"
+            ? { sm: "8px", md: "12px", lg: "16px", pill: "999px", shell: "14px" }
+            : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
 
-  const fontUi =
-    styleKind === "terminal"
-      ? '"Cascadia Code", Consolas, "Courier New", monospace'
-      : styleKind === "win98"
-        ? '"Segoe UI", Tahoma, "MS Sans Serif", sans-serif'
-        : '"Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif';
+  const selectedFont = getFontOption(fontFamily);
+  const fontMono =
+    '"Geist Mono Variable", "Geist Mono", "Cascadia Code", Consolas, monospace';
+  const fontUi = selectedFont.stack;
 
   const accentIsLight = isColorLight(colors.accent);
   const accentStrong = darkenOrLighten(colors.accent, accentIsLight ? -24 : -18);
@@ -405,7 +497,22 @@ export function computeThemeCssVars(
     "--radius-pill": radii.pill,
     "--radius-shell": radii.shell,
     "--font-ui": fontUi,
+    "--font-mono": fontMono,
     "--option-bg": preset.isLight ? colors.bg : darkenOrLighten(colors.bg, 4),
+
+    /* Geist Design System semantic tokens (--ds-*) */
+    "--ds-background-100": rgba(colors.bg, isLight ? 0.92 : 0.72),
+    "--ds-background-200": rgba(colors.hover, isLight ? 0.65 : 0.42),
+    "--ds-gray-100": rgba(colors.hover, isLight ? 0.8 : 0.55),
+    "--ds-gray-200": rgba(colors.active, isLight ? 0.9 : 0.65),
+    "--ds-gray-400": rgba(colors.line, isLight ? 0.9 : 0.78),
+    "--ds-gray-700": rgba(colors.dim, 0.55),
+    "--ds-gray-900": textMuted,
+    "--ds-gray-1000": colors.text,
+    "--ds-shadow-border": isLight
+      ? "0 0 0 1px rgba(0, 0, 0, 0.06)"
+      : "0 0 0 1px rgba(255, 255, 255, 0.05)",
+    "--ds-focus-ring": rgba(colors.accent, 0.6),
   };
 
   return vars as CSSProperties;

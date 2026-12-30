@@ -23,6 +23,10 @@ fn default_theme_id() -> String {
     "normal".to_string()
 }
 
+fn default_font_family() -> String {
+    "geist".to_string()
+}
+
 fn default_glass_opacity() -> f32 {
     0.82
 }
@@ -39,6 +43,8 @@ fn default_true() -> bool {
 pub struct Preferences {
     #[serde(default = "default_theme_id")]
     pub theme_id: String,
+    #[serde(default = "default_font_family")]
+    pub font_family: String,
     #[serde(default)]
     pub custom_colors: Option<ThemeColors>,
     #[serde(default)]
@@ -57,6 +63,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             theme_id: default_theme_id(),
+            font_family: default_font_family(),
             custom_colors: None,
             accent: "violet".to_string(),
             glass_opacity: default_glass_opacity(),

@@ -12,6 +12,7 @@ export type FileCategory =
 
 export type ViewMode = "catalog" | "grid" | "list";
 export type AccentTheme = "violet" | "rust" | "ice";
+export type FontFamilyId = "geist" | "geist-mono" | "segoe" | "system" | "mono";
 export type SortField = "name" | "date" | "size" | "type";
 export type SortDir = "asc" | "desc";
 export type FilterKey = "all" | "movie" | "series" | "image" | "folder" | "other";
@@ -48,6 +49,7 @@ export interface ThemeColors {
 
 export interface Preferences {
   theme_id: string;
+  font_family?: FontFamilyId;
   custom_colors: ThemeColors | null;
   accent?: string;
   glass_opacity: number;

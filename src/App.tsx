@@ -56,6 +56,7 @@ function getTargetTitle(target: TabTarget, hdLabel: string): string {
 
 const DEFAULT_PREFS: Preferences = {
   theme_id: "normal",
+  font_family: "geist",
   custom_colors: null,
   accent: "violet",
   glass_opacity: 0.82,
@@ -757,9 +758,10 @@ export default function App() {
       computeThemeCssVars(
         prefs.theme_id ?? "normal",
         prefs.custom_colors,
-        prefs.glass_opacity ?? 0.82
+        prefs.glass_opacity ?? 0.82,
+        prefs.font_family ?? "geist"
       ),
-    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity]
+    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity, prefs.font_family]
   );
 
   return (

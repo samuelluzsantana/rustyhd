@@ -1,12 +1,15 @@
 import React, { useState } from "react";
-import { Palette, RotateCcw, Settings, Trash2, X } from "lucide-react";
-import type { Preferences, ThemeColors, ViewMode } from "../types";
+import { Palette, RotateCcw, Settings, Trash2, Type, X } from "lucide-react";
+import type { FontFamilyId, Preferences, ThemeColors, ViewMode } from "../types";
 import {
   COLOR_FIELDS,
+  FONT_OPTIONS,
   WINRUST_THEMES,
+  getFontOption,
   getThemePreset,
   resolveTheme,
 } from "../themes";
+import { GeistBadge, GeistKbd, GeistSwitch } from "./geist/GeistUI";
 
 interface Props {
   preferences: Preferences;
@@ -68,6 +71,15 @@ export const SettingsModal: React.FC<Props> = ({
       custom_colors: null,
     });
   };
+
+  const handleSelectFont = (fontId: FontFamilyId) => {
+    onChange({
+      ...preferences,
+      font_family: fontId,
+    });
+  };
+
+  const activeFont = getFontOption(preferences.font_family);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -135,9 +147,42 @@ export const SettingsModal: React.FC<Props> = ({
                 <div>
                   <h2 className="settings-page-title">Personalização</h2>
                   <div className="settings-page-sub">
-                    Estilo WinRust • Suas cores • Aparência
+                    Geist Design System • Estilo WinRust • Tipografia • Suas cores
                   </div>
                 </div>
+
+                <section className="personalization-card">
+                  <div className="personalization-card-header">
+                    <span className="personalization-card-title" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                      <Type size={14} color="var(--accent)" />
+                      Tipografia (Vercel Geist)
+                    </span>
+                    <GeistBadge variant="mono">{activeFont.name}</GeistBadge>
+                  </div>
+
+                  <div className="font-picker-grid">
+                    {FONT_OPTIONS.map((font) => {
+                      const selected = activeFont.id === font.id;
+                      return (
+                        <button
+                          key={font.id}
+                          className={`font-card ${selected ? "selected" : ""}`}
+                          onClick={() => handleSelectFont(font.id)}
+                          style={{ fontFamily: font.stack }}
+                          title={`Usar fonte ${font.name}`}
+                        >
+                          <span className="font-card-sample">{font.sample}</span>
+                          <div className="font-card-meta">
+                            <span className="font-card-name">{font.name}</span>
+                            <GeistBadge variant={font.id === "geist" ? "accent" : "subtle"}>
+                              {font.tag}
+                            </GeistBadge>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
 
                 <section className="personalization-card">
                   <div className="personalization-card-header">
@@ -317,16 +362,15 @@ export const SettingsModal: React.FC<Props> = ({
                         Exibe autorun.inf, icone.ico e pastas $
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <GeistSwitch
                       checked={preferences.show_hidden}
-                      onChange={(e) =>
+                      ariaLabel="Mostrar arquivos ocultos e sistema"
+                      onChange={(next) =>
                         onChange({
                           ...preferences,
-                          show_hidden: e.target.checked,
+                          show_hidden: next,
                         })
                       }
-                      style={{ width: 18, height: 18, accentColor: "var(--accent)" }}
                     />
                   </div>
 
@@ -344,6 +388,41 @@ export const SettingsModal: React.FC<Props> = ({
                       <Trash2 size={13} />
                       <span>Limpar cache</span>
                     </button>
+                  </div>
+                </section>
+
+                <section className="personalization-card">
+                  <div className="personalization-card-header">
+                    <span className="personalization-card-title">
+                      Atalhos de teclado
+                    </span>
+                    <GeistBadge variant="subtle">Geist Mono</GeistBadge>
+                  </div>
+                  <div className="shortcut-grid">
+                    <div className="shortcut-row">
+                      <span>Quick Look</span>
+                      <GeistKbd keys={["Espaço"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Buscar</span>
+                      <GeistKbd keys={["Ctrl", "F"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Nova aba</span>
+                      <GeistKbd keys={["Ctrl", "T"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Renomear</span>
+                      <GeistKbd keys={["F2"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Modos de visão</span>
+                      <GeistKbd keys={["Ctrl", "1/2/3"]} />
+                    </div>
+                    <div className="shortcut-row">
+                      <span>Lixeira</span>
+                      <GeistKbd keys={["Del"]} />
+                    </div>
                   </div>
                 </section>
 

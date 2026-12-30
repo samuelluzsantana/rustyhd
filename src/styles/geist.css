@@ -1,0 +1,262 @@
+/* =====================================================================
+ * Geist Design System Layer — inspired by https://vercel.com/geist
+ * Semantic tokens, Swiss typography scale, materials & primitives
+ * ===================================================================== */
+
+/* Escala tipográfica Geist */
+.geist-heading-24 {
+  font-family: var(--font-ui);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: var(--ds-gray-1000, var(--text));
+}
+
+.geist-heading-20 {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--ds-gray-1000, var(--text));
+}
+
+.geist-heading-16 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--ds-gray-1000, var(--text));
+}
+
+.geist-label-14 {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.geist-label-13 {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+}
+
+.geist-label-12 {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.geist-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superfícies & materiais Geist */
+.geist-card {
+  background: var(--ds-background-200, var(--bg-surface));
+  border: 1px solid var(--ds-gray-400, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--ds-shadow-border, none);
+}
+
+.geist-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--ds-gray-400, var(--border));
+}
+
+/* Focus ring acessível padrão Geist */
+:is(button, input, select, [role="button"]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-focus-ring, var(--accent-border));
+}
+
+/* Switch toggle estilo Vercel Geist */
+.geist-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ds-gray-200, var(--bg-surface-active));
+  border: 1px solid var(--ds-gray-400, var(--border-strong));
+  transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.geist-switch[data-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.geist-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.geist-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+  transform: translateX(2px);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.geist-switch[data-checked="true"] .geist-switch-thumb {
+  transform: translateX(18px);
+}
+
+/* Kbd (teclas de atalho em Geist Mono) */
+.geist-kbd-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.geist-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ds-gray-900, var(--text-muted));
+  background: var(--ds-background-100, var(--bg-panel));
+  border: 1px solid var(--ds-gray-400, var(--border-strong));
+  box-shadow: 0 1px 0 var(--ds-gray-400, var(--border));
+}
+
+/* Badges semânticos Geist */
+.geist-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.geist-badge.subtle {
+  background: var(--ds-gray-100, var(--bg-surface));
+  border-color: var(--ds-gray-400, var(--border));
+  color: var(--ds-gray-900, var(--text-muted));
+}
+
+.geist-badge.accent {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.geist-badge.mono {
+  font-family: var(--font-mono);
+  background: var(--ds-gray-100, var(--bg-surface));
+  border-color: var(--ds-gray-400, var(--border));
+  color: var(--ds-gray-1000, var(--text));
+}
+
+.geist-badge.amber {
+  background: rgba(245, 197, 24, 0.14);
+  border-color: rgba(245, 197, 24, 0.42);
+  color: #f5c518;
+}
+
+/* Seletor visual de fontes nas Configurações */
+.font-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 9px;
+}
+
+.font-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ds-background-100, var(--bg-panel));
+  border: 1px solid var(--ds-gray-400, var(--border));
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.font-card:hover {
+  background: var(--ds-gray-100, var(--bg-surface-hover));
+  border-color: var(--ds-gray-700, var(--border-strong));
+  transform: translateY(-1px);
+}
+
+.font-card.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.font-card-sample {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ds-gray-1000, var(--text));
+  margin-bottom: 2px;
+}
+
+.font-card-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ds-gray-1000, var(--text));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.font-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ds-background-100, var(--bg-panel));
+  border: 1px solid var(--ds-gray-400, var(--border-subtle));
+  font-size: 12px;
+  color: var(--ds-gray-900, var(--text-muted));
+}
