@@ -1,4 +1,4 @@
-use crate::models::{MediaMetadata, PersistedState, PinnedItem, Preferences};
+use crate::models::{CinemaLibrary, MediaMetadata, PersistedState, PinnedItem, Preferences, VideoMeta};
 use reqwest::Client;
 use std::collections::HashMap;
 use std::fs;
@@ -15,11 +15,14 @@ pub struct AppRuntimeState {
     pub thumbs_dir: PathBuf,
     pub media_cache_dir: PathBuf,
     pub media_index_file: PathBuf,
+    pub video_meta_cache_file: PathBuf,
     pub state_file: PathBuf,
     pub ffmpeg_available: bool,
     pub ffprobe_available: bool,
     pub persisted: Mutex<PersistedState>,
     pub media_index: Mutex<HashMap<String, MediaMetadata>>,
+    pub video_meta_cache: Mutex<HashMap<String, VideoMeta>>,
+    pub cinema_cache: Mutex<Option<(u64, CinemaLibrary)>>,
     pub http_client: Client,
     pub thumb_semaphore: Arc<Semaphore>,
     pub meta_semaphore: Arc<Semaphore>,
@@ -138,6 +141,7 @@ impl AppRuntimeState {
         let thumbs_dir = data_dir.join("thumbs");
         let media_cache_dir = data_dir.join("media-cache");
         let media_index_file = media_cache_dir.join("index.json");
+        let video_meta_cache_file = data_dir.join("video-meta-cache.json");
         let state_file = data_dir.join("state.json");
 
         let _ = fs::create_dir_all(&thumbs_dir);
@@ -145,6 +149,15 @@ impl AppRuntimeState {
 
         let media_index: HashMap<String, MediaMetadata> = if media_index_file.exists() {
             fs::read_to_string(&media_index_file)
+                .ok()
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or_default()
+        } else {
+            HashMap::new()
+        };
+
+        let video_meta_cache: HashMap<String, VideoMeta> = if video_meta_cache_file.exists() {
+            fs::read_to_string(&video_meta_cache_file)
                 .ok()
                 .and_then(|raw| serde_json::from_str(&raw).ok())
                 .unwrap_or_default()
@@ -192,11 +205,14 @@ impl AppRuntimeState {
             thumbs_dir,
             media_cache_dir,
             media_index_file,
+            video_meta_cache_file,
             state_file,
             ffmpeg_available,
             ffprobe_available,
             persisted: Mutex::new(persisted),
             media_index: Mutex::new(media_index),
+            video_meta_cache: Mutex::new(video_meta_cache),
+            cinema_cache: Mutex::new(None),
             http_client,
             thumb_semaphore: Arc::new(Semaphore::new(3)),
             meta_semaphore: Arc::new(Semaphore::new(3)),
@@ -213,5 +229,17 @@ impl AppRuntimeState {
         fs::create_dir_all(&self.media_cache_dir).map_err(|e| e.to_string())?;
         let json = serde_json::to_string_pretty(index).map_err(|e| e.to_string())?;
         fs::write(&self.media_index_file, json).map_err(|e| e.to_string())
+    }
+
+    pub fn save_video_meta_cache(&self, cache: &HashMap<String, VideoMeta>) -> Result<(), String> {
+        fs::create_dir_all(&self.data_dir).map_err(|e| e.to_string())?;
+        let json = serde_json::to_string(cache).map_err(|e| e.to_string())?;
+        fs::write(&self.video_meta_cache_file, json).map_err(|e| e.to_string())
+    }
+
+    pub fn invalidate_cinema_cache(&self) {
+        if let Ok(mut guard) = self.cinema_cache.lock() {
+            *guard = None;
+        }
     }
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   Clapperboard,
@@ -25,6 +25,7 @@ interface Props {
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onNewTab: () => void;
+  onReorderTabs: (fromId: string, toId: string) => void;
   onOpenThemes: () => void;
 }
 
@@ -37,9 +38,12 @@ export const TitleBar: React.FC<Props> = ({
   onSelectTab,
   onCloseTab,
   onNewTab,
+  onReorderTabs,
   onOpenThemes,
 }) => {
   const win = getCurrentWindow();
+  const [dragTabId, setDragTabId] = useState<string | null>(null);
+  const [dropTabId, setDropTabId] = useState<string | null>(null);
 
   const handleMinimize = () => win.minimize().catch(() => {});
   const handleToggleMax = () => win.toggleMaximize().catch(() => {});
@@ -69,15 +73,44 @@ export const TitleBar: React.FC<Props> = ({
       <div className="tabs-strip" data-tauri-drag-region>
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const isDragOver = dropTabId === tab.id && dragTabId !== tab.id;
           return (
             <div
               key={tab.id}
-              className={`tab-item ${isActive ? "active" : ""}`}
+              draggable
+              className={`tab-item ${isActive ? "active" : ""} ${dragTabId === tab.id ? "dragging" : ""} ${isDragOver ? "drag-over" : ""}`}
               onClick={() => onSelectTab(tab.id)}
+              onDragStart={(e) => {
+                setDragTabId(tab.id);
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", tab.id);
+              }}
+              onDragOver={(e) => {
+                if (!dragTabId || dragTabId === tab.id) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setDropTabId(tab.id);
+              }}
+              onDragLeave={() => {
+                if (dropTabId === tab.id) setDropTabId(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragTabId || e.dataTransfer.getData("text/plain");
+                if (from && from !== tab.id) {
+                  onReorderTabs(from, tab.id);
+                }
+                setDragTabId(null);
+                setDropTabId(null);
+              }}
+              onDragEnd={() => {
+                setDragTabId(null);
+                setDropTabId(null);
+              }}
               onAuxClick={(e) => {
                 if (e.button === 1 && tabs.length > 1) onCloseTab(tab.id);
               }}
-              title={tab.title}
+              title={`${tab.title} (arraste para reordenar)`}
             >
               {renderTabIcon(tab)}
               <span className="tab-title">{tab.title}</span>

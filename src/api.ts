@@ -22,6 +22,15 @@ import type {
 
 const thumbMemoryCache = new Map<string, string>();
 const thumbInFlight = new Map<string, Promise<string | null>>();
+let cinemaLibraryCache: CinemaLibrary | null = null;
+
+export function getCachedCinemaLibrary(): CinemaLibrary | null {
+  return cinemaLibraryCache;
+}
+
+export function setCachedCinemaLibrary(lib: CinemaLibrary | null) {
+  cinemaLibraryCache = lib;
+}
 
 export function getCachedThumbUrl(path: string): string | null {
   return thumbMemoryCache.get(path) ?? null;
@@ -91,6 +100,8 @@ export const api = {
     invoke<PersistedState>("set_item_tags", { path, tags }),
   togglePin: (path: string, label: string) =>
     invoke<PersistedState>("toggle_pin", { path, label }),
+  reorderPinned: (pinned: import("./types").PinnedItem[]) =>
+    invoke<PersistedState>("reorder_pinned", { pinned }),
   savePreferences: (preferences: Preferences) =>
     invoke<PersistedState>("save_preferences", { preferences }),
   setWindowBackdrop: (r: number, g: number, b: number, a: number) =>
@@ -99,8 +110,15 @@ export const api = {
     invoke<ClearCacheResult>("clear_thumbnail_cache"),
   listTaggedItems: (tag: string) =>
     invoke<FileEntry[]>("list_tagged_items", { tag }),
-  getCinemaLibrary: (root?: string) =>
-    invoke<CinemaLibrary>("get_cinema_library", { root: root ?? null }),
+  getCinemaLibrary: (root?: string, forceRefresh = false) =>
+    invoke<CinemaLibrary>("get_cinema_library", {
+      root: root ?? null,
+      forceRefresh,
+    }).then((lib) => {
+      if (!root) cinemaLibraryCache = lib;
+      else cinemaLibraryCache = lib;
+      return lib;
+    }),
   fetchMediaMetadata: (params: {
     itemKey: string;
     localTitle: string;

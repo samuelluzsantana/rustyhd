@@ -629,6 +629,49 @@ export default function App() {
     [loadCurrentTarget, showToast]
   );
 
+  const reorderTabs = useCallback((fromId: string, toId: string) => {
+    setTabs((prev) => {
+      const fromIdx = prev.findIndex((t) => t.id === fromId);
+      const toIdx = prev.findIndex((t) => t.id === toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }, []);
+
+  const handleReorderNav = useCallback(
+    async (nextOrder: string[]) => {
+      const nextPrefs: Preferences = { ...prefs, nav_order: nextOrder };
+      setCtx((prev) =>
+        prev ? { ...prev, state: { ...prev.state, preferences: nextPrefs } } : prev
+      );
+      try {
+        const updated = await api.savePreferences(nextPrefs);
+        setCtx((prev) => (prev ? { ...prev, state: updated } : prev));
+      } catch (e) {
+        showToast(String(e), true);
+      }
+    },
+    [prefs, showToast]
+  );
+
+  const handleReorderPinned = useCallback(
+    async (nextPinned: import("./types").PinnedItem[]) => {
+      setCtx((prev) =>
+        prev ? { ...prev, state: { ...prev.state, pinned: nextPinned } } : prev
+      );
+      try {
+        const updated = await api.reorderPinned(nextPinned);
+        setCtx((prev) => (prev ? { ...prev, state: updated } : prev));
+      } catch (e) {
+        showToast(String(e), true);
+      }
+    },
+    [showToast]
+  );
+
   const handleToggleBigPicture = useCallback(
     async (forceNext?: boolean) => {
       const next = forceNext !== undefined ? forceNext : !bigPicture;
@@ -811,6 +854,7 @@ export default function App() {
           onSelectTab={setActiveTabId}
           onCloseTab={closeTab}
           onNewTab={() => openNewTab(activeTab.target)}
+          onReorderTabs={reorderTabs}
           onOpenThemes={() => setSettingsOpen(true)}
         />
       )}
@@ -843,12 +887,15 @@ export default function App() {
           <Sidebar
             target={activeTab.target}
             pinned={pinned}
+            navOrder={prefs.nav_order ?? ["home", "cinema"]}
             drives={drives}
             tagsMap={tagsMap}
             onNavigateHome={() => navigate({ kind: "home" })}
             onNavigateCinema={() => navigate({ kind: "cinema" })}
             onNavigatePath={(path) => navigate({ kind: "folder", path })}
             onNavigateTag={(tag) => navigate({ kind: "tag", tag })}
+            onReorderNav={handleReorderNav}
+            onReorderPinned={handleReorderPinned}
             onOpenSettings={() => setSettingsOpen(true)}
           />
         )}

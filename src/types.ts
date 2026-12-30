@@ -56,6 +56,7 @@ export interface Preferences {
   show_hidden: boolean;
   default_view: ViewMode;
   show_inspector: boolean;
+  nav_order?: string[];
 }
 
 export interface WatchHistoryEntry {

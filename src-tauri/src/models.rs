@@ -27,6 +27,10 @@ fn default_font_family() -> String {
     "geist".to_string()
 }
 
+fn default_nav_order() -> Vec<String> {
+    vec!["home".to_string(), "cinema".to_string()]
+}
+
 fn default_glass_opacity() -> f32 {
     0.82
 }
@@ -57,6 +61,8 @@ pub struct Preferences {
     pub default_view: String,  // "catalog" | "grid" | "list"
     #[serde(default = "default_true")]
     pub show_inspector: bool,
+    #[serde(default = "default_nav_order")]
+    pub nav_order: Vec<String>,
 }
 
 impl Default for Preferences {
@@ -70,6 +76,7 @@ impl Default for Preferences {
             show_hidden: false,
             default_view: default_view_mode(),
             show_inspector: true,
+            nav_order: default_nav_order(),
         }
     }
 }

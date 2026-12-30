@@ -1,6 +1,7 @@
 use crate::media_meta::{
     clean_movie_query, clean_series_name, detect_movie_collection, fetch_and_cache_metadata,
     parse_season_episode, search_imdb_raw, strip_diacritics, translate_cached_metadata,
+    PTBR_LANG_TAG,
 };
 use crate::models::{
     AppContext, CategoryCounts, CinemaCollection, CinemaLibrary, CinemaMovie, CinemaSeries,
@@ -608,31 +609,68 @@ pub async fn get_item_details(
     path: String,
 ) -> Result<ItemDetails, String> {
     let ffprobe_ok = state.ffprobe_available;
-    tokio::task::spawn_blocking(move || {
-        let p = PathBuf::from(&path);
-        let entry = build_file_entry(&p, true).ok_or_else(|| "Item não encontrado".to_string())?;
+    let entry_probe = path.clone();
 
-        let mut image_dimensions = None;
-        let mut video_meta = None;
-        let mut folder_direct_items = None;
-
-        if entry.is_dir {
-            folder_direct_items = entry.child_count;
-        } else if is_image_ext(&entry.extension) {
-            image_dimensions = image::image_dimensions(&p).ok();
-        } else if is_video_ext(&entry.extension) && ffprobe_ok {
-            video_meta = probe_video_sync(&p);
-        }
-
-        Ok(ItemDetails {
-            entry,
-            image_dimensions,
-            video_meta,
-            folder_direct_items,
-        })
+    let (cache_key, entry_opt) = tokio::task::spawn_blocking(move || {
+        let p = PathBuf::from(&entry_probe);
+        let entry = build_file_entry(&p, true);
+        let key = entry
+            .as_ref()
+            .map(|e| format!("{}|{}|{}", e.path.to_ascii_lowercase(), e.modified_ms, e.size));
+        (key, entry)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+
+    let entry = entry_opt.ok_or_else(|| "Item não encontrado".to_string())?;
+
+    let cached_vm = if let Some(ref k) = cache_key {
+        state
+            .video_meta_cache
+            .lock()
+            .ok()
+            .and_then(|c| c.get(k).cloned())
+    } else {
+        None
+    };
+
+    let need_probe = is_video_ext(&entry.extension) && ffprobe_ok && cached_vm.is_none();
+    let entry_for_task = entry.clone();
+
+    let (image_dimensions, video_meta, folder_direct_items) =
+        tokio::task::spawn_blocking(move || {
+            let p = PathBuf::from(&entry_for_task.path);
+            let mut image_dimensions = None;
+            let mut video_meta = cached_vm;
+            let mut folder_direct_items = None;
+
+            if entry_for_task.is_dir {
+                folder_direct_items = entry_for_task.child_count;
+            } else if is_image_ext(&entry_for_task.extension) {
+                image_dimensions = image::image_dimensions(&p).ok();
+            } else if need_probe {
+                video_meta = probe_video_sync(&p);
+            }
+            (image_dimensions, video_meta, folder_direct_items)
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if need_probe {
+        if let (Some(ref k), Some(ref vm)) = (&cache_key, &video_meta) {
+            if let Ok(mut guard) = state.video_meta_cache.lock() {
+                guard.insert(k.clone(), vm.clone());
+                let _ = state.save_video_meta_cache(&guard);
+            }
+        }
+    }
+
+    Ok(ItemDetails {
+        entry,
+        image_dimensions,
+        video_meta,
+        folder_direct_items,
+    })
 }
 
 #[tauri::command]
@@ -870,6 +908,17 @@ pub fn toggle_pin(
 }
 
 #[tauri::command]
+pub fn reorder_pinned(
+    state: State<'_, AppRuntimeState>,
+    pinned: Vec<PinnedItem>,
+) -> Result<PersistedState, String> {
+    let mut persisted = state.persisted.lock().map_err(|e| e.to_string())?;
+    persisted.pinned = pinned;
+    state.save_state(&persisted)?;
+    Ok(persisted.clone())
+}
+
+#[tauri::command]
 pub fn save_preferences(
     state: State<'_, AppRuntimeState>,
     preferences: Preferences,
@@ -933,8 +982,24 @@ pub async fn clear_thumbnail_cache(
 pub async fn get_cinema_library(
     state: State<'_, AppRuntimeState>,
     root: Option<String>,
+    force_refresh: Option<bool>,
 ) -> Result<CinemaLibrary, String> {
+    if !force_refresh.unwrap_or(false) && root.is_none() {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Ok(guard) = state.cinema_cache.lock() {
+            if let Some((ts, ref cached_lib)) = *guard {
+                if now.saturating_sub(ts) < 20 {
+                    return Ok(cached_lib.clone());
+                }
+            }
+        }
+    }
+
     let hd_root = root
+        .clone()
         .map(PathBuf::from)
         .unwrap_or_else(|| state.hd_root.clone());
 
@@ -950,7 +1015,7 @@ pub async fn get_cinema_library(
         .watch_history
         .clone();
 
-    tokio::task::spawn_blocking(move || {
+    let res: Result<CinemaLibrary, String> = tokio::task::spawn_blocking(move || {
         let started = Instant::now();
         let watched_paths: HashSet<String> = watch_history
             .iter()
@@ -1147,7 +1212,19 @@ pub async fn get_cinema_library(
         })
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+
+    let lib = res?;
+    if root.is_none() {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Ok(mut guard) = state.cinema_cache.lock() {
+            *guard = Some((now, lib.clone()));
+        }
+    }
+    Ok(lib)
 }
 
 #[tauri::command]
@@ -1174,10 +1251,10 @@ pub async fn fetch_media_metadata(
     };
 
     if let Some(meta) = cached_opt {
-        if meta.lang.as_deref() == Some("pt-BR") {
+        if meta.lang.as_deref() == Some(PTBR_LANG_TAG) {
             return Ok(meta);
         }
-        // Cache antigo em inglês: traduz rapidamente reaproveitando pôster/banner/logo já salvos
+        // Cache antigo em inglês ou tradução pendente: traduz reaproveitando pôster/banner/logo já salvos
         let _permit = state
             .meta_semaphore
             .clone()
@@ -1193,6 +1270,7 @@ pub async fn fetch_media_metadata(
         let mut idx = state.media_index.lock().map_err(|e| e.to_string())?;
         idx.insert(item_key, translated.clone());
         let _ = state.save_media_index(&idx);
+        state.invalidate_cinema_cache();
         return Ok(translated);
     }
 
@@ -1221,6 +1299,7 @@ pub async fn fetch_media_metadata(
         idx.insert(item_key, fetched.clone());
         let _ = state.save_media_index(&idx);
     }
+    state.invalidate_cinema_cache();
 
     Ok(fetched)
 }
@@ -1291,6 +1370,7 @@ pub fn record_watch_event(
     }
 
     state.save_state(&persisted)?;
+    state.invalidate_cinema_cache();
     Ok(persisted.watch_history.clone())
 }
 

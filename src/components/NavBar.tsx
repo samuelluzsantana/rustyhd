@@ -176,14 +176,20 @@ export const NavBar: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="search-box">
+      <div className={`search-box ${target.kind === "cinema" ? "cinema-wide" : ""}`}>
         <Search size={14} color="var(--text-dim)" />
         <input
           ref={searchInputRef}
           className="search-input"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={searchAllHd ? "Buscar no HD inteiro..." : "Filtrar pasta..."}
+          placeholder={
+            target.kind === "cinema"
+              ? "Buscar filme, série, ator, diretor ou ano (ex: 2008)..."
+              : searchAllHd
+                ? "Buscar no HD inteiro..."
+                : "Filtrar pasta..."
+          }
         />
         {searchQuery && (
           <button
@@ -195,13 +201,23 @@ export const NavBar: React.FC<Props> = ({
             <X size={12} />
           </button>
         )}
-        <button
-          className={`scope-toggle ${searchAllHd ? "hd" : ""}`}
-          onClick={onToggleSearchScope}
-          title="Alternar entre filtrar esta pasta ou buscar recursivamente em todo o HD"
-        >
-          {searchAllHd ? "HD todo" : "Pasta"}
-        </button>
+        {target.kind === "cinema" ? (
+          <span
+            className="scope-toggle hd"
+            style={{ cursor: "default" }}
+            title="Busca inteligente em título, ano, elenco, direção, gênero e episódios"
+          >
+            Catálogo
+          </span>
+        ) : (
+          <button
+            className={`scope-toggle ${searchAllHd ? "hd" : ""}`}
+            onClick={onToggleSearchScope}
+            title="Alternar entre filtrar esta pasta ou buscar recursivamente em todo o HD"
+          >
+            {searchAllHd ? "HD todo" : "Pasta"}
+          </button>
+        )}
       </div>
     </div>
   );

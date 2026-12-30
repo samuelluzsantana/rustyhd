@@ -496,25 +496,25 @@ pub fn translate_genre_ptbr(genre: &str) -> String {
     translated.to_string()
 }
 
-pub async fn translate_text_ptbr(client: &Client, text: &str) -> Option<String> {
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    let encoded = urlencoding::encode(trimmed);
+pub const PTBR_LANG_TAG: &str = "pt-BR-v2";
+
+async fn translate_via_google(client: &Client, text: &str) -> Option<String> {
+    let encoded = urlencoding::encode(text);
     let url = format!(
-        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt-BR&dt=t&q={encoded}"
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt-BR&dt=t&q={encoded}"
     );
     let resp = client
         .get(&url)
         .header("User-Agent", USER_AGENT)
+        .header("Accept", "application/json,text/plain,*/*")
         .send()
         .await
         .ok()?;
     if !resp.status().is_success() {
         return None;
     }
-    let json: Value = resp.json().await.ok()?;
+    let body = resp.text().await.ok()?;
+    let json: Value = serde_json::from_str(&body).ok()?;
     let segments = json.get(0)?.as_array()?;
     let mut out = String::new();
     for seg in segments {
@@ -528,6 +528,55 @@ pub async fn translate_text_ptbr(client: &Client, text: &str) -> Option<String> 
     } else {
         Some(final_str.to_string())
     }
+}
+
+async fn translate_via_mymemory(client: &Client, text: &str) -> Option<String> {
+    let slice: String = text.chars().take(480).collect();
+    let encoded = urlencoding::encode(&slice);
+    let url = format!(
+        "https://api.mymemory.translated.net/get?q={encoded}&langpair=en|pt-BR"
+    );
+    let resp = client
+        .get(&url)
+        .header("User-Agent", USER_AGENT)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let body = resp.text().await.ok()?;
+    let json: Value = serde_json::from_str(&body).ok()?;
+    let txt = json
+        .get("responseData")
+        .and_then(|d| d.get("translatedText"))
+        .and_then(|v| v.as_str())?
+        .trim();
+    if txt.is_empty() || txt.to_ascii_uppercase().contains("MYMEMORY WARNING") {
+        return None;
+    }
+    Some(txt.to_string())
+}
+
+pub async fn translate_text_ptbr(client: &Client, text: &str) -> Option<String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    if let Some(pt) = translate_via_google(client, trimmed).await {
+        if pt.to_ascii_lowercase() != trimmed.to_ascii_lowercase() {
+            return Some(pt);
+        }
+    }
+
+    if let Some(pt) = translate_via_mymemory(client, trimmed).await {
+        if pt.to_ascii_lowercase() != trimmed.to_ascii_lowercase() {
+            return Some(pt);
+        }
+    }
+
+    None
 }
 
 pub async fn translate_batch_ptbr(client: &Client, texts: &[String]) -> Vec<Option<String>> {
@@ -674,9 +723,13 @@ pub async fn translate_cached_metadata(
         .map(|g| translate_genre_ptbr(&g))
         .collect();
 
+    let mut desc_translated_ok = true;
     if let Some(ref desc) = meta.description {
-        if let Some(pt) = translate_text_ptbr(client, desc).await {
-            meta.description = Some(pt);
+        if !desc.trim().is_empty() {
+            match translate_text_ptbr(client, desc).await {
+                Some(pt) => meta.description = Some(pt),
+                None => desc_translated_ok = false,
+            }
         }
     }
 
@@ -716,7 +769,11 @@ pub async fn translate_cached_metadata(
         }
     }
 
-    meta.lang = Some("pt-BR".to_string());
+    if desc_translated_ok {
+        meta.lang = Some(PTBR_LANG_TAG.to_string());
+    } else {
+        meta.lang = None;
+    }
     meta
 }
 
@@ -973,6 +1030,20 @@ mod tests {
         );
         assert_eq!(sub.as_ref().map(|x| x.1.as_str()), Some("Trilogia Dolar"));
         assert_eq!(sub.as_ref().map(|x| x.2), Some(true));
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn test_translate_live_ptbr() {
+        let client = Client::builder()
+            .timeout(std::time::Duration::from_secs(12))
+            .build()
+            .unwrap();
+        let src = "After enduring years of malfunctioning products, Wile E. Coyote teams up with a local personal injury attorney.";
+        let res = translate_text_ptbr(&client, src).await;
+        println!("LIVE TRANSLATION RESULT: {:?}", res);
+        let pt = res.expect("translation should succeed");
+        assert_ne!(pt.to_ascii_lowercase(), src.to_ascii_lowercase());
     }
 
     #[test]

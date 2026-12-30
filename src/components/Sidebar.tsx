@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Clapperboard,
   Download,
@@ -20,12 +20,15 @@ import { formatBytes, normalizePathKey } from "../utils";
 interface Props {
   target: TabTarget;
   pinned: PinnedItem[];
+  navOrder: string[];
   drives: DriveInfo[];
   tagsMap: Record<string, string[]>;
   onNavigateHome: () => void;
   onNavigateCinema: () => void;
   onNavigatePath: (path: string) => void;
   onNavigateTag: (tag: string) => void;
+  onReorderNav: (nextOrder: string[]) => void;
+  onReorderPinned: (nextPinned: PinnedItem[]) => void;
   onOpenSettings: () => void;
 }
 
@@ -55,14 +58,33 @@ function renderPinIcon(icon: string) {
 export const Sidebar: React.FC<Props> = ({
   target,
   pinned,
+  navOrder,
   drives,
   tagsMap,
   onNavigateHome,
   onNavigateCinema,
   onNavigatePath,
   onNavigateTag,
+  onReorderNav,
+  onReorderPinned,
   onOpenSettings,
 }) => {
+  const [dragNav, setDragNav] = useState<string | null>(null);
+  const [dropNav, setDropNav] = useState<string | null>(null);
+  const [dragPin, setDragPin] = useState<string | null>(null);
+  const [dropPin, setDropPin] = useState<string | null>(null);
+
+  const effectiveNavOrder =
+    navOrder.length >= 2 && navOrder.includes("home") && navOrder.includes("cinema")
+      ? navOrder
+      : ["home", "cinema"];
+
+  const reorderArray = <T,>(arr: T[], fromIdx: number, toIdx: number): T[] => {
+    const next = [...arr];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    return next;
+  };
   const currentPathKey =
     target.kind === "folder" ? normalizePathKey(target.path) : null;
 
@@ -76,32 +98,99 @@ export const Sidebar: React.FC<Props> = ({
   return (
     <aside className="sidebar">
       <div className="sidebar-section">
-        <button
-          className={`sidebar-item ${target.kind === "home" ? "active" : ""}`}
-          onClick={onNavigateHome}
-        >
-          <Home size={15} color="var(--accent)" />
-          <span className="sidebar-item-text">Início</span>
-        </button>
-        <button
-          className={`sidebar-item ${target.kind === "cinema" ? "active" : ""}`}
-          onClick={onNavigateCinema}
-        >
-          <Clapperboard size={15} color="#f5c518" />
-          <span className="sidebar-item-text">Cinema</span>
-        </button>
+        {effectiveNavOrder.map((navId) => {
+          const isHome = navId === "home";
+          const active = isHome ? target.kind === "home" : target.kind === "cinema";
+          const isOver = dropNav === navId && dragNav !== navId;
+          return (
+            <button
+              key={navId}
+              draggable
+              className={`sidebar-item ${active ? "active" : ""} ${isOver ? "drag-over-row" : ""}`}
+              onClick={isHome ? onNavigateHome : onNavigateCinema}
+              onDragStart={(e) => {
+                setDragNav(navId);
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => {
+                if (!dragNav || dragNav === navId) return;
+                e.preventDefault();
+                setDropNav(navId);
+              }}
+              onDragLeave={() => {
+                if (dropNav === navId) setDropNav(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragNav && dragNav !== navId) {
+                  const fromIdx = effectiveNavOrder.indexOf(dragNav);
+                  const toIdx = effectiveNavOrder.indexOf(navId);
+                  if (fromIdx >= 0 && toIdx >= 0) {
+                    onReorderNav(reorderArray(effectiveNavOrder, fromIdx, toIdx));
+                  }
+                }
+                setDragNav(null);
+                setDropNav(null);
+              }}
+              onDragEnd={() => {
+                setDragNav(null);
+                setDropNav(null);
+              }}
+              title="Arraste para reordenar as guias"
+            >
+              {isHome ? (
+                <Home size={15} color="var(--accent)" />
+              ) : (
+                <Clapperboard size={15} color="#f5c518" />
+              )}
+              <span className="sidebar-item-text">
+                {isHome ? "Início" : "Cinema"}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="sidebar-section">
         <div className="sidebar-label">Fixados</div>
         {pinned.map((pin) => {
           const active = currentPathKey === normalizePathKey(pin.path);
+          const isOver = dropPin === pin.path && dragPin !== pin.path;
           return (
             <button
               key={pin.path}
-              className={`sidebar-item ${active ? "active" : ""}`}
+              draggable
+              className={`sidebar-item ${active ? "active" : ""} ${isOver ? "drag-over-row" : ""}`}
               onClick={() => onNavigatePath(pin.path)}
-              title={pin.path}
+              onDragStart={(e) => {
+                setDragPin(pin.path);
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => {
+                if (!dragPin || dragPin === pin.path) return;
+                e.preventDefault();
+                setDropPin(pin.path);
+              }}
+              onDragLeave={() => {
+                if (dropPin === pin.path) setDropPin(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragPin && dragPin !== pin.path) {
+                  const fromIdx = pinned.findIndex((p) => p.path === dragPin);
+                  const toIdx = pinned.findIndex((p) => p.path === pin.path);
+                  if (fromIdx >= 0 && toIdx >= 0) {
+                    onReorderPinned(reorderArray(pinned, fromIdx, toIdx));
+                  }
+                }
+                setDragPin(null);
+                setDropPin(null);
+              }}
+              onDragEnd={() => {
+                setDragPin(null);
+                setDropPin(null);
+              }}
+              title={`${pin.path} (arraste para reordenar)`}
             >
               {renderPinIcon(pin.icon)}
               <span className="sidebar-item-text">{pin.label}</span>

@@ -1,5 +1,8 @@
 import React from "react";
+import { api } from "../api";
 import { formatBytes } from "../utils";
+
+const GITHUB_REPO_URL = "https://github.com/samuelluzsantana/rustyhd";
 
 interface Props {
   itemCount: number;
@@ -37,16 +40,13 @@ export const StatusBar: React.FC<Props> = ({
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         {elapsedMs !== null && <span>aberto em {elapsedMs} ms</span>}
         {elapsedMs !== null && <span style={{ opacity: 0.45 }}>•</span>}
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 10.5,
-            opacity: 0.78,
-          }}
-          title="Versão atual em execução"
+        <button
+          className="status-version-btn"
+          onClick={() => api.openItem(GITHUB_REPO_URL).catch(() => {})}
+          title="Abrir projeto no GitHub (samuelluzsantana/rustyhd)"
         >
           {versionLabel}
-        </span>
+        </button>
       </div>
     </div>
   );

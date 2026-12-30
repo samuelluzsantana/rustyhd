@@ -42,6 +42,7 @@ pub fn run() {
             commands::delete_to_trash,
             commands::set_item_tags,
             commands::toggle_pin,
+            commands::reorder_pinned,
             commands::save_preferences,
             commands::set_window_backdrop,
             commands::clear_thumbnail_cache,

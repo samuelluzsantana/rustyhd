@@ -2843,3 +2843,121 @@ input {
 .detail-root.tv-mode .detail-description {
   font-size: 16px;
 }
+
+/* ========== EMBLA CAROUSEL (AUTOPLAY OFICIAL) ========== */
+.embla.cinema-embla {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.embla__viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.embla__container {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+  margin-left: 0;
+}
+
+.embla__slide {
+  transform: translate3d(0, 0, 0);
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.embla__controls {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinema-embla.tv .embla__controls {
+  right: 48px;
+  bottom: 28px;
+}
+
+/* ========== BARRA DE FILTROS & ORDENAÇÃO DO CINEMA ========== */
+.cinema-filter-bar {
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cinema-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cinema-type-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.cinema-selects {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.cinema-genres-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.cinema-genres-inline::-webkit-scrollbar {
+  display: none;
+}
+
+.search-box.cinema-wide {
+  width: 340px;
+}
+
+/* ========== DRAG & DROP ABAS E GUIAS ========== */
+.tab-item {
+  cursor: grab;
+}
+.tab-item.dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.tab-item.drag-over {
+  border-color: var(--accent) !important;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.sidebar-item.drag-over-row {
+  border-color: var(--accent) !important;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* ========== BOTÃO DE VERSÃO (GITHUB LINK) ========== */
+.status-version-btn {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition), background var(--transition);
+}
+.status-version-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
