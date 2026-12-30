@@ -103,6 +103,7 @@ export interface MediaMetadata {
   background_path: string | null;
   logo_path: string | null;
   episodes: EpisodeMeta[];
+  lang?: string | null;
   fetched_at_ms: number;
 }
 
@@ -122,6 +123,17 @@ export interface CinemaMovie {
   year: string | null;
   metadata: MediaMetadata | null;
   watched: boolean;
+  collection_name?: string | null;
+}
+
+export interface CinemaCollection {
+  id: string;
+  name: string;
+  movies: CinemaMovie[];
+  poster_path: string | null;
+  background_path: string | null;
+  logo_path: string | null;
+  watched_count: number;
 }
 
 export interface LocalEpisode {
@@ -142,6 +154,7 @@ export interface CinemaSeries {
 
 export interface CinemaLibrary {
   movies: CinemaMovie[];
+  collections: CinemaCollection[];
   series: CinemaSeries[];
   continue_watching: WatchHistoryEntry[];
   elapsed_ms: number;

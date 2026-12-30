@@ -1,12 +1,12 @@
 use crate::media_meta::{
-    clean_movie_query, clean_series_name, fetch_and_cache_metadata, parse_season_episode,
-    search_imdb_raw, strip_diacritics,
+    clean_movie_query, clean_series_name, detect_movie_collection, fetch_and_cache_metadata,
+    parse_season_episode, search_imdb_raw, strip_diacritics, translate_cached_metadata,
 };
 use crate::models::{
-    AppContext, CategoryCounts, CinemaLibrary, CinemaMovie, CinemaSeries, ClearCacheResult,
-    CopyMoveResult, DirListing, DriveInfo, FileEntry, FolderSizeResult, HashResult, HdOverview,
-    ImdbCandidate, ItemDetails, LocalEpisode, MediaMetadata, PersistedState, PinnedItem,
-    Preferences, SearchResult, TextPreviewResult, WatchHistoryEntry,
+    AppContext, CategoryCounts, CinemaCollection, CinemaLibrary, CinemaMovie, CinemaSeries,
+    ClearCacheResult, CopyMoveResult, DirListing, DriveInfo, FileEntry, FolderSizeResult,
+    HashResult, HdOverview, ImdbCandidate, ItemDetails, LocalEpisode, MediaMetadata,
+    PersistedState, PinnedItem, Preferences, SearchResult, TextPreviewResult, WatchHistoryEntry,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use crate::state::AppRuntimeState;
@@ -959,6 +959,8 @@ pub async fn get_cinema_library(
             .collect();
 
         let mut movies: Vec<CinemaMovie> = Vec::new();
+        let mut collection_buckets: BTreeMap<String, (String, bool, Vec<CinemaMovie>)> =
+            BTreeMap::new();
         let mut series_map: BTreeMap<String, (String, String, Vec<LocalEpisode>)> = BTreeMap::new();
 
         let walker = WalkDir::new(&hd_root).max_depth(5).into_iter();
@@ -995,14 +997,27 @@ pub async fn get_cinema_library(
                     let item_key = format!("movie:{}", fe.path.to_ascii_lowercase());
                     let metadata = media_index.get(&item_key).cloned();
                     let watched = watched_paths.contains(&fe.path.to_ascii_lowercase());
-                    movies.push(CinemaMovie {
+                    let detected_col = detect_movie_collection(p, &hd_root, &clean_t);
+                    let collection_name = detected_col.as_ref().map(|(_, name, _)| name.clone());
+                    let movie = CinemaMovie {
                         item_key,
                         entry: fe,
                         local_title: clean_t,
                         year,
                         metadata,
                         watched,
-                    });
+                        collection_name,
+                    };
+                    if let Some((col_id, col_name, from_subfolder)) = detected_col {
+                        let bucket = collection_buckets
+                            .entry(col_id)
+                            .or_insert_with(|| (col_name, false, Vec::new()));
+                        if from_subfolder {
+                            bucket.1 = true;
+                        }
+                        bucket.2.push(movie.clone());
+                    }
+                    movies.push(movie);
                 }
                 "series" => {
                     let parent_name = p
@@ -1038,6 +1053,52 @@ pub async fn get_cinema_library(
                 .to_ascii_lowercase()
                 .cmp(&b.local_title.to_ascii_lowercase())
         });
+
+        let mut collections: Vec<CinemaCollection> = collection_buckets
+            .into_iter()
+            .filter_map(|(id, (name, from_subfolder, mut col_movies))| {
+                if !from_subfolder && col_movies.len() < 2 {
+                    return None;
+                }
+                col_movies.sort_by(|a, b| {
+                    let ya = a
+                        .year
+                        .as_deref()
+                        .and_then(|s| s.parse::<u32>().ok())
+                        .unwrap_or(9999);
+                    let yb = b
+                        .year
+                        .as_deref()
+                        .and_then(|s| s.parse::<u32>().ok())
+                        .unwrap_or(9999);
+                    ya.cmp(&yb).then_with(|| {
+                        a.local_title
+                            .to_ascii_lowercase()
+                            .cmp(&b.local_title.to_ascii_lowercase())
+                    })
+                });
+                let poster_path = col_movies
+                    .iter()
+                    .find_map(|m| m.metadata.as_ref().and_then(|md| md.poster_path.clone()));
+                let background_path = col_movies
+                    .iter()
+                    .find_map(|m| m.metadata.as_ref().and_then(|md| md.background_path.clone()));
+                let logo_path = col_movies
+                    .iter()
+                    .find_map(|m| m.metadata.as_ref().and_then(|md| md.logo_path.clone()));
+                let watched_count = col_movies.iter().filter(|m| m.watched).count();
+                Some(CinemaCollection {
+                    id,
+                    name,
+                    movies: col_movies,
+                    poster_path,
+                    background_path,
+                    logo_path,
+                    watched_count,
+                })
+            })
+            .collect();
+        collections.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
 
         let mut series: Vec<CinemaSeries> = series_map
             .into_iter()
@@ -1079,6 +1140,7 @@ pub async fn get_cinema_library(
 
         Ok(CinemaLibrary {
             movies,
+            collections,
             series,
             continue_watching,
             elapsed_ms: started.elapsed().as_millis() as u64,
@@ -1097,17 +1159,41 @@ pub async fn fetch_media_metadata(
     media_type: String,
     imdb_id_override: Option<String>,
     force_refresh: Option<bool>,
+    local_seasons: Option<Vec<u32>>,
 ) -> Result<MediaMetadata, String> {
-    if !force_refresh.unwrap_or(false) && imdb_id_override.is_none() {
-        let cached = state
+    let force = force_refresh.unwrap_or(false);
+    let cached_opt = if !force && imdb_id_override.is_none() {
+        state
             .media_index
             .lock()
             .map_err(|e| e.to_string())?
             .get(&item_key)
-            .cloned();
-        if let Some(meta) = cached {
+            .cloned()
+    } else {
+        None
+    };
+
+    if let Some(meta) = cached_opt {
+        if meta.lang.as_deref() == Some("pt-BR") {
             return Ok(meta);
         }
+        // Cache antigo em inglês: traduz rapidamente reaproveitando pôster/banner/logo já salvos
+        let _permit = state
+            .meta_semaphore
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|e| e.to_string())?;
+        let translated = translate_cached_metadata(
+            &state.http_client,
+            meta,
+            local_seasons.as_deref(),
+        )
+        .await;
+        let mut idx = state.media_index.lock().map_err(|e| e.to_string())?;
+        idx.insert(item_key, translated.clone());
+        let _ = state.save_media_index(&idx);
+        return Ok(translated);
     }
 
     let _permit = state
@@ -1126,6 +1212,7 @@ pub async fn fetch_media_metadata(
         year_u32,
         &media_type,
         imdb_id_override.as_deref(),
+        local_seasons.as_deref(),
     )
     .await?;
 

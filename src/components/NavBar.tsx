@@ -148,7 +148,7 @@ export const NavBar: React.FC<Props> = ({
                 <ChevronRight size={13} className="crumb-sep" />
                 <span className="crumb-btn last">
                   <Clapperboard size={12} color="#f5c518" />
-                  Cinema · Filmes &amp; Séries (IMDb)
+                  Cinema · Filmes &amp; Séries
                 </span>
               </>
             )}

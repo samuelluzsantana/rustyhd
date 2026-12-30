@@ -461,6 +461,265 @@ async fn download_image_cached(
     None
 }
 
+pub fn translate_genre_ptbr(genre: &str) -> String {
+    let key = genre.trim().to_ascii_lowercase();
+    let translated = match key.as_str() {
+        "action" => "Ação",
+        "adventure" => "Aventura",
+        "animation" => "Animação",
+        "biography" => "Biografia",
+        "comedy" => "Comédia",
+        "crime" => "Crime",
+        "documentary" => "Documentário",
+        "drama" => "Drama",
+        "family" => "Família",
+        "fantasy" => "Fantasia",
+        "film-noir" | "film noir" => "Film Noir",
+        "history" => "História",
+        "horror" => "Terror",
+        "music" => "Música",
+        "musical" => "Musical",
+        "mystery" => "Mistério",
+        "romance" => "Romance",
+        "sci-fi" | "science fiction" => "Ficção Científica",
+        "short" => "Curta",
+        "sport" | "sports" => "Esporte",
+        "thriller" => "Suspense",
+        "war" => "Guerra",
+        "western" => "Faroeste",
+        "reality-tv" => "Reality TV",
+        "talk-show" => "Talk Show",
+        "game-show" => "Game Show",
+        "news" => "Notícias",
+        _ => genre.trim(),
+    };
+    translated.to_string()
+}
+
+pub async fn translate_text_ptbr(client: &Client, text: &str) -> Option<String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let encoded = urlencoding::encode(trimmed);
+    let url = format!(
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt-BR&dt=t&q={encoded}"
+    );
+    let resp = client
+        .get(&url)
+        .header("User-Agent", USER_AGENT)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let json: Value = resp.json().await.ok()?;
+    let segments = json.get(0)?.as_array()?;
+    let mut out = String::new();
+    for seg in segments {
+        if let Some(piece) = seg.get(0).and_then(|v| v.as_str()) {
+            out.push_str(piece);
+        }
+    }
+    let final_str = out.trim();
+    if final_str.is_empty() {
+        None
+    } else {
+        Some(final_str.to_string())
+    }
+}
+
+pub async fn translate_batch_ptbr(client: &Client, texts: &[String]) -> Vec<Option<String>> {
+    if texts.is_empty() {
+        return Vec::new();
+    }
+    let sep = "\n<<<EP>>>\n";
+    let mut results: Vec<Option<String>> = vec![None; texts.len()];
+
+    for (chunk_idx, chunk) in texts.chunks(8).enumerate() {
+        let base = chunk_idx * 8;
+        let joined = chunk.join(sep);
+        if let Some(translated) = translate_text_ptbr(client, &joined).await {
+            let parts: Vec<&str> = translated.split("<<<EP>>>").collect();
+            if parts.len() == chunk.len() {
+                for (i, part) in parts.iter().enumerate() {
+                    let clean = part.trim();
+                    if !clean.is_empty() {
+                        results[base + i] = Some(clean.to_string());
+                    }
+                }
+                continue;
+            }
+        }
+        // Fallback individual se o separador for alterado
+        for (i, text) in chunk.iter().enumerate() {
+            results[base + i] = translate_text_ptbr(client, text).await;
+        }
+    }
+    results
+}
+
+fn known_franchise(title: &str) -> Option<(String, String)> {
+    let lower = strip_diacritics(title).to_ascii_lowercase();
+    let rules: &[(&[&str], &str, &str)] = &[
+        (&["007", "james bond"], "007", "007 · James Bond"),
+        (&["harry potter"], "harry-potter", "Harry Potter"),
+        (&["senhor dos aneis", "lord of the rings"], "lotr", "O Senhor dos Anéis"),
+        (&["o hobbit", "the hobbit"], "hobbit", "O Hobbit"),
+        (&["star wars", "guerra nas estrelas"], "star-wars", "Star Wars"),
+        (&["matrix"], "matrix", "Matrix"),
+        (&["blade runner"], "blade-runner", "Blade Runner"),
+        (&["blade"], "blade", "Blade"),
+        (&["john wick"], "john-wick", "John Wick"),
+        (&["duna", "dune"], "dune", "Duna"),
+        (&["missao impossivel", "mission impossible", "mission: impossible"], "mission-impossible", "Missão: Impossível"),
+        (&["velozes e furiosos", "fast & furious", "fast and furious"], "fast-furious", "Velozes & Furiosos"),
+        (&["batman", "cavaleiro das trevas", "dark knight"], "batman", "Batman"),
+        (&["homem-aranha", "homem aranha", "spider-man", "spider man"], "spider-man", "Homem-Aranha"),
+        (&["vingadores", "avengers"], "avengers", "Vingadores"),
+        (&["indiana jones"], "indiana-jones", "Indiana Jones"),
+        (&["jurassic"], "jurassic", "Jurassic"),
+        (&["alien"], "alien", "Alien"),
+        (&["exterminador do futuro", "terminator"], "terminator", "O Exterminador do Futuro"),
+        (&["rocky"], "rocky", "Rocky"),
+        (&["poderoso chefao", "godfather"], "godfather", "O Poderoso Chefão"),
+        (&["de volta para o futuro", "back to the future"], "back-to-the-future", "De Volta para o Futuro"),
+        (&["toy story"], "toy-story", "Toy Story"),
+        (&["shrek"], "shrek", "Shrek"),
+        (&["mad max"], "mad-max", "Mad Max"),
+        (&["piratas do caribe", "pirates of the caribbean"], "pirates", "Piratas do Caribe"),
+        (&["jogos vorazes", "hunger games"], "hunger-games", "Jogos Vorazes"),
+        (&["kill bill"], "kill-bill", "Kill Bill"),
+        (&["panico", "scream"], "scream", "Pânico"),
+        (&["invocacao do mal", "the conjuring"], "conjuring", "Invocação do Mal"),
+        (&["planeta dos macacos", "planet of the apes"], "apes", "Planeta dos Macacos"),
+    ];
+
+    for (keywords, id, display) in rules {
+        for kw in *keywords {
+            if lower.starts_with(kw) {
+                let next_ch = lower[kw.len()..].chars().next();
+                if next_ch.is_none()
+                    || matches!(next_ch, Some(' ' | '-' | ':' | '.' | ',' | '('))
+                {
+                    return Some((id.to_string(), display.to_string()));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Detecta coleção/saga de um filme.
+/// Retorna (collection_id, display_name, from_subfolder).
+pub fn detect_movie_collection(
+    path: &Path,
+    hd_root: &Path,
+    local_title: &str,
+) -> Option<(String, String, bool)> {
+    // 1. Subpasta explícita dentro de Filmes\ (ex.: H:\Filmes\007\Skyfall (2012).mkv)
+    if let Ok(rel) = path.strip_prefix(hd_root) {
+        let comps: Vec<String> = rel
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect();
+        if comps.len() >= 3 {
+            let top = comps[0].to_ascii_lowercase();
+            if top == "filmes" || top == "movies" {
+                let sub = comps[1].trim();
+                if !sub.is_empty() {
+                    if let Some((id, name)) = known_franchise(sub) {
+                        return Some((id, name, true));
+                    }
+                    let id = strip_diacritics(sub)
+                        .to_ascii_lowercase()
+                        .replace(' ', "-");
+                    return Some((id, sub.to_string(), true));
+                }
+            }
+        }
+    }
+
+    // 2. Franquias conhecidas no título
+    if let Some((id, name)) = known_franchise(local_title) {
+        return Some((id, name, false));
+    }
+
+    // 3. Prefixo compartilhado antes de " - " ou ": " (2+ filmes com mesmo prefixo serão agrupados)
+    for sep in [" - ", ": "] {
+        if let Some((prefix, _)) = local_title.split_once(sep) {
+            let clean = prefix.trim();
+            if clean.len() >= 3 && !clean.eq_ignore_ascii_case("the") {
+                let id = format!(
+                    "prefix:{}",
+                    strip_diacritics(clean).to_ascii_lowercase()
+                );
+                return Some((id, clean.to_string(), false));
+            }
+        }
+    }
+
+    None
+}
+
+pub async fn translate_cached_metadata(
+    client: &Client,
+    mut meta: MediaMetadata,
+    local_seasons: Option<&[u32]>,
+) -> MediaMetadata {
+    meta.genres = meta
+        .genres
+        .into_iter()
+        .map(|g| translate_genre_ptbr(&g))
+        .collect();
+
+    if let Some(ref desc) = meta.description {
+        if let Some(pt) = translate_text_ptbr(client, desc).await {
+            meta.description = Some(pt);
+        }
+    }
+
+    if meta.media_type == "series" && !meta.episodes.is_empty() {
+        let indices: Vec<usize> = meta
+            .episodes
+            .iter()
+            .enumerate()
+            .filter(|(_, ep)| {
+                let has_text = ep
+                    .overview
+                    .as_deref()
+                    .is_some_and(|t| !t.trim().is_empty());
+                if !has_text {
+                    return false;
+                }
+                match local_seasons {
+                    Some(seasons) if !seasons.is_empty() => seasons.contains(&ep.season),
+                    _ => ep.season == 1,
+                }
+            })
+            .take(32)
+            .map(|(idx, _)| idx)
+            .collect();
+
+        if !indices.is_empty() {
+            let originals: Vec<String> = indices
+                .iter()
+                .map(|&idx| meta.episodes[idx].overview.clone().unwrap_or_default())
+                .collect();
+            let translated = translate_batch_ptbr(client, &originals).await;
+            for (idx, pt_opt) in indices.into_iter().zip(translated) {
+                if let Some(pt) = pt_opt {
+                    meta.episodes[idx].overview = Some(pt);
+                }
+            }
+        }
+    }
+
+    meta.lang = Some("pt-BR".to_string());
+    meta
+}
+
 pub async fn fetch_and_cache_metadata(
     client: &Client,
     media_cache_dir: &Path,
@@ -469,6 +728,7 @@ pub async fn fetch_and_cache_metadata(
     year_opt: Option<u32>,
     media_type: &str,
     imdb_id_override: Option<&str>,
+    local_seasons: Option<&[u32]>,
 ) -> Result<MediaMetadata, String> {
     let matched_cand = if let Some(override_id) = imdb_id_override {
         let clean_id = override_id.trim();
@@ -618,7 +878,7 @@ pub async fn fetch_and_cache_metadata(
         download_image_cached(client, &asset_dir, "logo", &logo_urls, true),
     );
 
-    Ok(MediaMetadata {
+    let meta = MediaMetadata {
         item_key: item_key.to_string(),
         imdb_id,
         media_type: media_type.to_string(),
@@ -636,8 +896,11 @@ pub async fn fetch_and_cache_metadata(
         background_path,
         logo_path,
         episodes,
+        lang: None,
         fetched_at_ms: now_ms(),
-    })
+    };
+
+    Ok(translate_cached_metadata(client, meta, local_seasons).await)
 }
 
 #[cfg(test)]
@@ -675,6 +938,41 @@ mod tests {
             Some((1, 5))
         );
         assert_eq!(parse_season_episode("show.2x12.mkv"), Some((2, 12)));
+    }
+
+    #[test]
+    fn test_translate_genre_ptbr() {
+        assert_eq!(translate_genre_ptbr("Action"), "Ação");
+        assert_eq!(translate_genre_ptbr("Sci-Fi"), "Ficção Científica");
+        assert_eq!(translate_genre_ptbr("Thriller"), "Suspense");
+        assert_eq!(translate_genre_ptbr("Animation"), "Animação");
+        assert_eq!(translate_genre_ptbr("Drama"), "Drama");
+    }
+
+    #[test]
+    fn test_detect_movie_collection_007_and_subfolders() {
+        let root = Path::new(r"H:\");
+        let r1 = detect_movie_collection(
+            Path::new(r"H:\Filmes\007 - Quantum of Solace (2008).mkv"),
+            root,
+            "007 - Quantum of Solace",
+        );
+        let r2 = detect_movie_collection(
+            Path::new(r"H:\Filmes\007 - Casino Royale (2006).mkv"),
+            root,
+            "007 - Casino Royale",
+        );
+        assert_eq!(r1.as_ref().map(|x| x.0.as_str()), Some("007"));
+        assert_eq!(r1.as_ref().map(|x| x.1.as_str()), Some("007 · James Bond"));
+        assert_eq!(r1.as_ref().map(|x| x.0.as_str()), r2.as_ref().map(|x| x.0.as_str()));
+
+        let sub = detect_movie_collection(
+            Path::new(r"H:\Filmes\Trilogia Dolar\Por um Punhado de Dolares (1964).mkv"),
+            root,
+            "Por um Punhado de Dolares",
+        );
+        assert_eq!(sub.as_ref().map(|x| x.1.as_str()), Some("Trilogia Dolar"));
+        assert_eq!(sub.as_ref().map(|x| x.2), Some(true));
     }
 
     #[test]

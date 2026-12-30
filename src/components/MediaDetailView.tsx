@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Check,
+  Dices,
   ExternalLink,
   Film,
   Play,
@@ -26,7 +27,10 @@ import { ThumbMedia } from "./ThumbMedia";
 interface Props {
   movie: CinemaMovie | null;
   series: CinemaSeries | null;
+  bigPicture?: boolean;
+  fromSurprise?: boolean;
   onBack: () => void;
+  onSurpriseAgain?: () => void;
   onPlayFile: (params: {
     entry: FileEntry;
     itemKey: string;
@@ -52,7 +56,10 @@ interface Props {
 export const MediaDetailView: React.FC<Props> = ({
   movie,
   series,
+  bigPicture = false,
+  fromSurprise = false,
   onBack,
+  onSurpriseAgain,
   onPlayFile,
   onToggleWatched,
   onMetadataUpdated,
@@ -101,6 +108,20 @@ export const MediaDetailView: React.FC<Props> = ({
     };
   }, [movie?.entry.path]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (fixOpen) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "Escape" || e.key === "Backspace") {
+        e.preventDefault();
+        onBack();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fixOpen, onBack]);
+
   const handleRefresh = async (imdbIdOverride?: string) => {
     setRefreshing(true);
     try {
@@ -111,6 +132,7 @@ export const MediaDetailView: React.FC<Props> = ({
         mediaType: isSeries ? "series" : "movie",
         imdbIdOverride: imdbIdOverride ?? null,
         forceRefresh: true,
+        localSeasons: series?.seasons,
       });
       onMetadataUpdated(updated);
       onToast(`Metadados atualizados: ${updated.title} (${updated.imdb_id})`);
@@ -150,7 +172,7 @@ export const MediaDetailView: React.FC<Props> = ({
   const vm = movieTech?.video_meta;
 
   return (
-    <div className="detail-root">
+    <div className={`detail-root ${bigPicture ? "tv-mode" : ""}`}>
       {bgUrl && <img className="detail-bg" src={bgUrl} alt="" />}
       <div className="detail-bg-overlay" />
 
@@ -160,7 +182,13 @@ export const MediaDetailView: React.FC<Props> = ({
           <span>Voltar ao Cinema</span>
         </button>
 
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {fromSurprise && onSurpriseAgain && (
+            <button className="pill-btn active" onClick={onSurpriseAgain}>
+              <Dices size={14} />
+              <span>Sortear outro</span>
+            </button>
+          )}
           <button
             className="pill-btn"
             disabled={refreshing}

@@ -108,6 +108,7 @@ export const api = {
     mediaType: "movie" | "series";
     imdbIdOverride?: string | null;
     forceRefresh?: boolean;
+    localSeasons?: number[];
   }) =>
     invoke<MediaMetadata>("fetch_media_metadata", {
       itemKey: params.itemKey,
@@ -116,6 +117,7 @@ export const api = {
       mediaType: params.mediaType,
       imdbIdOverride: params.imdbIdOverride ?? null,
       forceRefresh: params.forceRefresh ?? false,
+      localSeasons: params.localSeasons ?? null,
     }),
   searchImdbCandidates: (query: string, mediaType?: "movie" | "series") =>
     invoke<ImdbCandidate[]>("search_imdb_candidates", {

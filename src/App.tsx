@@ -46,7 +46,7 @@ function makeTabId(): string {
 
 function getTargetTitle(target: TabTarget, hdLabel: string): string {
   if (target.kind === "home") return hdLabel || "Início";
-  if (target.kind === "cinema") return "Cinema (Stremio)";
+  if (target.kind === "cinema") return "Cinema";
   if (target.kind === "tag") {
     const t = TAG_DEFS.find((x) => x.id === target.tag);
     return t ? `Tag: ${t.label}` : `Tag: ${target.tag}`;
@@ -111,6 +111,8 @@ export default function App() {
 
   const [quickLookEntry, setQuickLookEntry] = useState<FileEntry | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bigPicture, setBigPicture] = useState(false);
+  const [surpriseTrigger, setSurpriseTrigger] = useState(0);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderDraft, setNewFolderDraft] = useState("");
 
@@ -627,11 +629,33 @@ export default function App() {
     [loadCurrentTarget, showToast]
   );
 
+  const handleToggleBigPicture = useCallback(
+    async (forceNext?: boolean) => {
+      const next = forceNext !== undefined ? forceNext : !bigPicture;
+      setBigPicture(next);
+      if (next && activeTab.target.kind !== "cinema") {
+        navigate({ kind: "cinema" });
+      }
+      try {
+        await getCurrentWindow().setFullscreen(next);
+      } catch {
+        // fallback silencioso caso fullscreen não seja suportado
+      }
+    },
+    [bigPicture, activeTab.target.kind, navigate]
+  );
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if (e.key === "F11") {
+        e.preventDefault();
+        handleToggleBigPicture();
+        return;
+      }
 
       if (e.ctrlKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
@@ -713,6 +737,9 @@ export default function App() {
         e.preventDefault();
         handlePaste();
       } else if (e.key === "Escape") {
+        if (bigPicture) {
+          handleToggleBigPicture(false);
+        }
         setSelectedPaths(new Set());
         setContextMenu(null);
       }
@@ -741,6 +768,8 @@ export default function App() {
     handleCopy,
     clipboard,
     handlePaste,
+    bigPicture,
+    handleToggleBigPicture,
   ]);
 
   // QuickLook prev/next navigation
@@ -766,47 +795,51 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${isMaximized ? "maximized" : ""}`}
+      className={`app-shell ${isMaximized || bigPicture ? "maximized" : ""} ${bigPicture ? "big-picture-shell" : ""}`}
       data-style-kind={resolvedTheme.styleKind}
       data-theme-mode={resolvedTheme.isLight ? "light" : "dark"}
       style={rootStyle}
       onClick={() => setContextMenu(null)}
     >
-      <TitleBar
-        tabs={tabs}
-        activeTabId={activeTabId}
-        sidebarOpen={sidebarOpen}
-        isMaximized={isMaximized}
-        onToggleSidebar={() => setSidebarOpen((v) => !v)}
-        onSelectTab={setActiveTabId}
-        onCloseTab={closeTab}
-        onNewTab={() => openNewTab(activeTab.target)}
-        onOpenThemes={() => setSettingsOpen(true)}
-      />
+      {!bigPicture && (
+        <TitleBar
+          tabs={tabs}
+          activeTabId={activeTabId}
+          sidebarOpen={sidebarOpen}
+          isMaximized={isMaximized}
+          onToggleSidebar={() => setSidebarOpen((v) => !v)}
+          onSelectTab={setActiveTabId}
+          onCloseTab={closeTab}
+          onNewTab={() => openNewTab(activeTab.target)}
+          onOpenThemes={() => setSettingsOpen(true)}
+        />
+      )}
 
-      <NavBar
-        target={activeTab.target}
-        canBack={activeTab.historyIndex > 0}
-        canForward={activeTab.historyIndex < activeTab.history.length - 1}
-        canUp={activeTab.target.kind === "folder" && getParentPath(activeTab.target.path) !== null}
-        searchQuery={searchQuery}
-        searchAllHd={searchAllHd}
-        searchInputRef={searchInputRef}
-        onBack={goBack}
-        onForward={goForward}
-        onUp={goUp}
-        onRefresh={() => {
-          loadCurrentTarget();
-          api.listDrives().then(setDrives).catch(() => {});
-        }}
-        onNavigateHome={() => navigate({ kind: "home" })}
-        onNavigatePath={(path) => navigate({ kind: "folder", path })}
-        onSearchChange={setSearchQuery}
-        onToggleSearchScope={() => setSearchAllHd((v) => !v)}
-      />
+      {!bigPicture && (
+        <NavBar
+          target={activeTab.target}
+          canBack={activeTab.historyIndex > 0}
+          canForward={activeTab.historyIndex < activeTab.history.length - 1}
+          canUp={activeTab.target.kind === "folder" && getParentPath(activeTab.target.path) !== null}
+          searchQuery={searchQuery}
+          searchAllHd={searchAllHd}
+          searchInputRef={searchInputRef}
+          onBack={goBack}
+          onForward={goForward}
+          onUp={goUp}
+          onRefresh={() => {
+            loadCurrentTarget();
+            api.listDrives().then(setDrives).catch(() => {});
+          }}
+          onNavigateHome={() => navigate({ kind: "home" })}
+          onNavigatePath={(path) => navigate({ kind: "folder", path })}
+          onSearchChange={setSearchQuery}
+          onToggleSearchScope={() => setSearchAllHd((v) => !v)}
+        />
+      )}
 
       <div className="workspace">
-        {sidebarOpen && (
+        {!bigPicture && sidebarOpen && (
           <Sidebar
             target={activeTab.target}
             pinned={pinned}
@@ -821,7 +854,8 @@ export default function App() {
         )}
 
         <main className="main-pane">
-          {activeTab.target.kind !== "home" &&
+          {!bigPicture &&
+            activeTab.target.kind !== "home" &&
             activeTab.target.kind !== "cinema" && (
               <Toolbar
               isFolderMode={isFolderMode}
@@ -867,6 +901,9 @@ export default function App() {
               <CinemaView
                 hdRoot={ctx.hd_root}
                 searchQuery={searchQuery}
+                bigPicture={bigPicture}
+                surpriseTrigger={surpriseTrigger}
+                onToggleBigPicture={handleToggleBigPicture}
                 onPlayFile={async ({ entry, itemKey, title, mediaType, season, episode }) => {
                   try {
                     await api.openItem(entry.path);
@@ -895,6 +932,11 @@ export default function App() {
                 onSelect={handleSelect}
                 onOpenEntry={handleOpenEntry}
                 onNavigateCinema={() => navigate({ kind: "cinema" })}
+                onEnterBigPicture={() => handleToggleBigPicture(true)}
+                onSurpriseMe={() => {
+                  navigate({ kind: "cinema" });
+                  setSurpriseTrigger((n) => n + 1);
+                }}
                 onNavigatePath={(path) => navigate({ kind: "folder", path })}
                 onContextMenu={(e, entry) => {
                   e.preventDefault();
@@ -974,7 +1016,7 @@ export default function App() {
           </div>
         </main>
 
-        {showInspector && activeTab.target.kind !== "cinema" && (
+        {!bigPicture && showInspector && activeTab.target.kind !== "cinema" && (
           <InspectorPane
             entry={primarySelected}
             tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
@@ -992,23 +1034,25 @@ export default function App() {
         )}
       </div>
 
-      <StatusBar
-        itemCount={
-          activeTab.target.kind === "home" && !isSearchOverlay
-            ? overview?.counts.total ?? 0
-            : visibleEntries.length
-        }
-        selectedCount={selectedList.length}
-        selectedBytes={selectedBytes}
-        elapsedMs={isSearchOverlay ? searchElapsed : listingElapsed}
-        statusNote={
-          isSearchOverlay
-            ? `Busca no HD${searchTruncated ? " (primeiros 250)" : ""}`
-            : clipboard
-              ? `${clipboard.paths.length} na área de transferência`
-              : null
-        }
-      />
+      {!bigPicture && (
+        <StatusBar
+          itemCount={
+            activeTab.target.kind === "home" && !isSearchOverlay
+              ? overview?.counts.total ?? 0
+              : visibleEntries.length
+          }
+          selectedCount={selectedList.length}
+          selectedBytes={selectedBytes}
+          elapsedMs={isSearchOverlay ? searchElapsed : listingElapsed}
+          statusNote={
+            isSearchOverlay
+              ? `Busca no HD${searchTruncated ? " (primeiros 250)" : ""}`
+              : clipboard
+                ? `${clipboard.paths.length} na área de transferência`
+                : null
+          }
+        />
+      )}
 
       {quickLookEntry && (
         <QuickLookModal

@@ -1,6 +1,7 @@
-import React from "react";
-import { Clapperboard, Film, Folder, HardDrive, Image, Play, Tv } from "lucide-react";
-import type { FileEntry, HdOverview } from "../types";
+import React, { useEffect, useState } from "react";
+import { Clapperboard, Dices, Film, Folder, HardDrive, Image, Play, Tv } from "lucide-react";
+import { api, toAssetUrl } from "../api";
+import type { CinemaLibrary, FileEntry, HdOverview } from "../types";
 import { TAG_DEFS } from "../types";
 import { formatBytes, getDisplayTitle } from "../utils";
 import { ThumbMedia } from "./ThumbMedia";
@@ -14,6 +15,8 @@ interface Props {
   onOpenEntry: (entry: FileEntry) => void;
   onNavigatePath: (path: string) => void;
   onNavigateCinema: () => void;
+  onEnterBigPicture: () => void;
+  onSurpriseMe: () => void;
   onContextMenu: (e: React.MouseEvent, entry: FileEntry) => void;
   onQuickLook: (entry: FileEntry) => void;
 }
@@ -27,9 +30,26 @@ export const HomeOverview: React.FC<Props> = ({
   onOpenEntry,
   onNavigatePath,
   onNavigateCinema,
+  onEnterBigPicture,
+  onSurpriseMe,
   onContextMenu,
   onQuickLook,
 }) => {
+  const [cinemaPreview, setCinemaPreview] = useState<CinemaLibrary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!overview?.hd_root) return;
+    api
+      .getCinemaLibrary(overview.hd_root)
+      .then((lib) => {
+        if (active) setCinemaPreview(lib);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [overview?.hd_root]);
   if (loading && !overview) {
     return (
       <div className="empty-state">
@@ -145,24 +165,14 @@ export const HomeOverview: React.FC<Props> = ({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              className="cinema-play-btn"
-              style={{ height: 34, padding: "0 14px", fontSize: 12.5 }}
-              onClick={onNavigateCinema}
-            >
-              <Clapperboard size={14} />
-              <span>Abrir Modo Cinema</span>
-            </button>
-            <button
-              className="pill-btn primary"
-              style={{ height: 34 }}
-              onClick={() => onNavigatePath(overview.hd_root)}
-            >
-              <Folder size={14} />
-              <span>Explorar raiz ({overview.hd_root})</span>
-            </button>
-          </div>
+          <button
+            className="pill-btn primary"
+            style={{ height: 34 }}
+            onClick={() => onNavigatePath(overview.hd_root)}
+          >
+            <Folder size={14} />
+            <span>Explorar raiz ({overview.hd_root})</span>
+          </button>
         </div>
 
         {drive && (
@@ -207,6 +217,70 @@ export const HomeOverview: React.FC<Props> = ({
           <div className="stat-chip" style={{ cursor: "default" }}>
             <strong>{overview.counts.total}</strong> itens indexados em {overview.elapsed_ms} ms
           </div>
+        </div>
+      </section>
+
+      {/* Card dedicado exclusivo do Modo Cinema */}
+      <section className="home-cinema-card">
+        <div className="home-cinema-info">
+          <div className="home-cinema-eyebrow">
+            <Clapperboard size={14} color="#f5c518" />
+            <span>CATÁLOGO CINEMA · IMDb EM PT-BR</span>
+          </div>
+          <h2 className="home-cinema-title">Modo Cinema</h2>
+          <p className="home-cinema-desc">
+            {cinemaPreview
+              ? `${cinemaPreview.movies.length} filmes · ${cinemaPreview.series.length} série(s)${cinemaPreview.collections.length > 0 ? ` · ${cinemaPreview.collections.length} coleção(ões)` : ""} com capas, logos PNG, sinopses traduzidas e modo TV em tela cheia.`
+              : `${overview.counts.movies} filmes · ${overview.counts.series} episódios prontos para visualizar com capas, logos PNG e sinopses em português.`}
+          </p>
+          <div className="home-cinema-actions">
+            <button
+              className="cinema-play-btn"
+              style={{ height: 36, padding: "0 18px", fontSize: 12.5 }}
+              onClick={onNavigateCinema}
+            >
+              <Play size={14} fill="currentColor" />
+              <span>Abrir Cinema</span>
+            </button>
+            <button
+              className="pill-btn primary"
+              style={{ height: 36, padding: "0 14px" }}
+              onClick={onEnterBigPicture}
+            >
+              <Tv size={14} />
+              <span>Modo TV (Big Picture)</span>
+            </button>
+            <button
+              className="pill-btn"
+              style={{ height: 36, padding: "0 14px" }}
+              onClick={onSurpriseMe}
+            >
+              <Dices size={14} />
+              <span>Surpreenda-me</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="home-cinema-posters" onClick={onNavigateCinema} title="Abrir Modo Cinema">
+          {(cinemaPreview
+            ? [
+                ...cinemaPreview.series
+                  .map((s) => s.metadata?.poster_path)
+                  .filter((p): p is string => Boolean(p)),
+                ...cinemaPreview.movies
+                  .map((m) => m.metadata?.poster_path)
+                  .filter((p): p is string => Boolean(p)),
+              ].slice(0, 4)
+            : []
+          ).map((posterPath, idx) => (
+            <img
+              key={posterPath}
+              src={toAssetUrl(posterPath)}
+              alt=""
+              className={`home-cinema-poster-mini p${idx}`}
+              loading="lazy"
+            />
+          ))}
         </div>
       </section>
 

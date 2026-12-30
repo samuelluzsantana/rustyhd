@@ -264,6 +264,8 @@ pub struct MediaMetadata {
     pub logo_path: Option<String>,
     #[serde(default)]
     pub episodes: Vec<EpisodeMeta>,
+    #[serde(default)]
+    pub lang: Option<String>,
     pub fetched_at_ms: u64,
 }
 
@@ -285,6 +287,19 @@ pub struct CinemaMovie {
     pub year: Option<String>,
     pub metadata: Option<MediaMetadata>,
     pub watched: bool,
+    #[serde(default)]
+    pub collection_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CinemaCollection {
+    pub id: String,
+    pub name: String,
+    pub movies: Vec<CinemaMovie>,
+    pub poster_path: Option<String>,
+    pub background_path: Option<String>,
+    pub logo_path: Option<String>,
+    pub watched_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -308,6 +323,8 @@ pub struct CinemaSeries {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CinemaLibrary {
     pub movies: Vec<CinemaMovie>,
+    #[serde(default)]
+    pub collections: Vec<CinemaCollection>,
     pub series: Vec<CinemaSeries>,
     pub continue_watching: Vec<WatchHistoryEntry>,
     pub elapsed_ms: u64,

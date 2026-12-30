@@ -88,7 +88,7 @@ export const Sidebar: React.FC<Props> = ({
           onClick={onNavigateCinema}
         >
           <Clapperboard size={15} color="#f5c518" />
-          <span className="sidebar-item-text">Cinema (Stremio)</span>
+          <span className="sidebar-item-text">Cinema</span>
         </button>
       </div>
 
