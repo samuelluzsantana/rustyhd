@@ -4,6 +4,7 @@ import {
   Folder,
   Home,
   Minus,
+  Palette,
   PanelLeft,
   Plus,
   Square,
@@ -23,6 +24,7 @@ interface Props {
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onNewTab: () => void;
+  onOpenThemes: () => void;
 }
 
 export const TitleBar: React.FC<Props> = ({
@@ -34,6 +36,7 @@ export const TitleBar: React.FC<Props> = ({
   onSelectTab,
   onCloseTab,
   onNewTab,
+  onOpenThemes,
 }) => {
   const win = getCurrentWindow();
 
@@ -96,6 +99,14 @@ export const TitleBar: React.FC<Props> = ({
           <Plus size={15} />
         </button>
       </div>
+
+      <button
+        className="icon-btn"
+        onClick={onOpenThemes}
+        title="Temas e personalização (WinRust)"
+      >
+        <Palette size={15} />
+      </button>
 
       <div className="window-controls">
         <button className="win-btn" onClick={handleMinimize} title="Minimizar">

@@ -35,8 +35,20 @@ export interface PinnedItem {
   icon: string;
 }
 
+export interface ThemeColors {
+  bg: string;      // Fundo
+  line: string;    // Linhas
+  hover: string;   // Hover
+  active: string;  // Ativo / Pressed
+  accent: string;  // Destaque
+  text: string;    // Texto
+  dim: string;     // Legendas
+}
+
 export interface Preferences {
-  accent: AccentTheme;
+  theme_id: string;
+  custom_colors: ThemeColors | null;
+  accent?: string;
   glass_opacity: number;
   show_hidden: boolean;
   default_view: ViewMode;

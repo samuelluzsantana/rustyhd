@@ -89,6 +89,8 @@ export const api = {
     invoke<PersistedState>("toggle_pin", { path, label }),
   savePreferences: (preferences: Preferences) =>
     invoke<PersistedState>("save_preferences", { preferences }),
+  setWindowBackdrop: (r: number, g: number, b: number, a: number) =>
+    invoke<void>("set_window_backdrop", { r, g, b, a }),
   clearThumbnailCache: () =>
     invoke<ClearCacheResult>("clear_thumbnail_cache"),
   listTaggedItems: (tag: string) =>

@@ -22,6 +22,12 @@ try {
     }
 
     $DestExe = Join-Path $HdRoot "RustyHD.exe"
+    $Running = Get-Process -Name "RustyHD", "rustyhd" -ErrorAction SilentlyContinue
+    if ($Running) {
+        Write-Host "==> Encerrando instancia em execucao do RustyHD..." -ForegroundColor Yellow
+        $Running | Stop-Process -Force
+        Start-Sleep -Milliseconds 600
+    }
     Copy-Item -LiteralPath $BuiltExe -Destination $DestExe -Force
     $SizeMB = [math]::Round((Get-Item -LiteralPath $DestExe).Length / 1MB, 2)
     Write-Host "==> Sucesso! Copiado para $DestExe ($SizeMB MB)" -ForegroundColor Green

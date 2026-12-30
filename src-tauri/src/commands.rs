@@ -875,6 +875,24 @@ pub fn save_preferences(
 }
 
 #[tauri::command]
+pub fn set_window_backdrop(
+    window: tauri::WebviewWindow,
+    r: u8,
+    g: u8,
+    b: u8,
+    a: u8,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        if window_vibrancy::apply_acrylic(&window, Some((r, g, b, a))).is_err() {
+            let is_dark = (0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32) < 140.0;
+            let _ = window_vibrancy::apply_mica(&window, Some(is_dark));
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn clear_thumbnail_cache(
     state: State<'_, AppRuntimeState>,
 ) -> Result<ClearCacheResult, String> {
@@ -994,6 +1012,27 @@ mod tests {
             classify_entry(Path::new(r"H:\Filmes"), "Filmes", true, ""),
             "folder"
         );
+    }
+
+    #[test]
+    fn test_legacy_state_json_deserializes() {
+        let legacy = r#"{
+            "pinned": [{"label": "Filmes", "path": "H:\\Filmes", "icon": "film"}],
+            "tags": {"H:\\Filmes\\Flow (2024).mkv": ["purple"]},
+            "preferences": {
+                "accent": "violet",
+                "glass_opacity": 0.78,
+                "show_hidden": false,
+                "default_view": "catalog",
+                "show_inspector": true
+            }
+        }"#;
+        let parsed: PersistedState = serde_json::from_str(legacy).expect("legacy state should parse");
+        assert_eq!(parsed.pinned.len(), 1);
+        assert_eq!(parsed.tags.get(r"H:\Filmes\Flow (2024).mkv").unwrap(), &vec!["purple".to_string()]);
+        assert_eq!(parsed.preferences.theme_id, "normal");
+        assert!(parsed.preferences.custom_colors.is_none());
+        assert_eq!(parsed.preferences.default_view, "catalog");
     }
 
     #[test]

@@ -25,6 +25,7 @@ import {
   normalizePathKey,
   sortEntries,
 } from "./utils";
+import { computeThemeCssVars, resolveTheme } from "./themes";
 import { TitleBar } from "./components/TitleBar";
 import { NavBar } from "./components/NavBar";
 import { Sidebar } from "./components/Sidebar";
@@ -52,8 +53,10 @@ function getTargetTitle(target: TabTarget, hdLabel: string): string {
 }
 
 const DEFAULT_PREFS: Preferences = {
+  theme_id: "normal",
+  custom_colors: null,
   accent: "violet",
-  glass_opacity: 0.78,
+  glass_opacity: 0.82,
   show_hidden: false,
   default_view: "catalog",
   show_inspector: true,
@@ -124,6 +127,17 @@ export default function App() {
   }, []);
 
   const prefs = ctx?.state.preferences ?? DEFAULT_PREFS;
+  const resolvedTheme = useMemo(
+    () => resolveTheme(prefs.theme_id ?? "normal", prefs.custom_colors, prefs.glass_opacity ?? 0.82),
+    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity]
+  );
+
+  // Sync native Windows Acrylic/Mica backdrop tint with active WinRust theme
+  useEffect(() => {
+    const [r, g, b, a] = resolvedTheme.backdropRgba;
+    api.setWindowBackdrop(r, g, b, a).catch(() => {});
+  }, [resolvedTheme.backdropRgba[0], resolvedTheme.backdropRgba[1], resolvedTheme.backdropRgba[2], resolvedTheme.backdropRgba[3]]);
+
   const tagsMap = ctx?.state.tags ?? {};
   const pinned = ctx?.state.pinned ?? [];
 
@@ -732,14 +746,21 @@ export default function App() {
 
   const isFolderMode = activeTab.target.kind === "folder" && !isSearchOverlay;
 
-  const rootStyle = {
-    "--glass-opacity": String(prefs.glass_opacity),
-  } as React.CSSProperties;
+  const rootStyle = useMemo(
+    () =>
+      computeThemeCssVars(
+        prefs.theme_id ?? "normal",
+        prefs.custom_colors,
+        prefs.glass_opacity ?? 0.82
+      ),
+    [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity]
+  );
 
   return (
     <div
       className={`app-shell ${isMaximized ? "maximized" : ""}`}
-      data-accent={prefs.accent}
+      data-style-kind={resolvedTheme.styleKind}
+      data-theme-mode={resolvedTheme.isLight ? "light" : "dark"}
       style={rootStyle}
       onClick={() => setContextMenu(null)}
     >
@@ -752,6 +773,7 @@ export default function App() {
         onSelectTab={setActiveTabId}
         onCloseTab={closeTab}
         onNewTab={() => openNewTab(activeTab.target)}
+        onOpenThemes={() => setSettingsOpen(true)}
       />
 
       <NavBar

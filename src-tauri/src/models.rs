@@ -8,22 +8,60 @@ pub struct PinnedItem {
     pub icon: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ThemeColors {
+    pub bg: String,      // Background
+    pub line: String,    // Lines
+    pub hover: String,   // Hover
+    pub active: String,  // Pressed
+    pub accent: String,  // Accent
+    pub text: String,    // Text
+    pub dim: String,     // Captions
+}
+
+fn default_theme_id() -> String {
+    "normal".to_string()
+}
+
+fn default_glass_opacity() -> f32 {
+    0.82
+}
+
+fn default_view_mode() -> String {
+    "catalog".to_string()
+}
+
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Preferences {
-    pub accent: String,        // "violet" | "rust" | "ice"
-    pub glass_opacity: f32,    // 0.50 ..= 0.96
+    #[serde(default = "default_theme_id")]
+    pub theme_id: String,
+    #[serde(default)]
+    pub custom_colors: Option<ThemeColors>,
+    #[serde(default)]
+    pub accent: String,
+    #[serde(default = "default_glass_opacity")]
+    pub glass_opacity: f32,    // 0.50 ..= 1.00
+    #[serde(default)]
     pub show_hidden: bool,
+    #[serde(default = "default_view_mode")]
     pub default_view: String,  // "catalog" | "grid" | "list"
+    #[serde(default = "default_true")]
     pub show_inspector: bool,
 }
 
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            theme_id: default_theme_id(),
+            custom_colors: None,
             accent: "violet".to_string(),
-            glass_opacity: 0.78,
+            glass_opacity: default_glass_opacity(),
             show_hidden: false,
-            default_view: "catalog".to_string(),
+            default_view: default_view_mode(),
             show_inspector: true,
         }
     }

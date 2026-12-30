@@ -42,6 +42,7 @@ pub fn run() {
             commands::set_item_tags,
             commands::toggle_pin,
             commands::save_preferences,
+            commands::set_window_backdrop,
             commands::clear_thumbnail_cache,
             commands::list_tagged_items,
         ])
