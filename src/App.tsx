@@ -31,7 +31,14 @@ import { NavBar } from "./components/NavBar";
 import { Sidebar } from "./components/Sidebar";
 import { Toolbar } from "./components/Toolbar";
 import { HomeOverview } from "./components/HomeOverview";
+import { Ps2HomeView } from "./components/ps2/Ps2HomeView";
+import { Ps2Rods } from "./components/ps2/Ps2Visuals";
+import { Ps2IntroOverlay } from "./components/ps2/Ps2IntroOverlay";
 import { CinemaView } from "./components/CinemaView";
+
+const Ps2MemoryCard3DEasterEgg = React.lazy(
+  () => import("./components/ps2/Ps2MemoryCard3DEasterEgg")
+);
 import { FileGridView } from "./components/FileGridView";
 import { FileListView } from "./components/FileListView";
 import { InspectorPane } from "./components/InspectorPane";
@@ -63,6 +70,7 @@ const DEFAULT_PREFS: Preferences = {
   show_hidden: false,
   default_view: "catalog",
   show_inspector: true,
+  ps2_intro_enabled: true,
 };
 
 export default function App() {
@@ -115,6 +123,11 @@ export default function App() {
   const [surpriseTrigger, setSurpriseTrigger] = useState(0);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderDraft, setNewFolderDraft] = useState("");
+  const [ps2Crt, setPs2Crt] = useState(true);
+  const [ps2Booting, setPs2Booting] = useState(false);
+  const [ps2Mc3dOpen, setPs2Mc3dOpen] = useState(false);
+  const prevThemeIdRef = useRef<string | null>(null);
+  const hasInitializedCtxRef = useRef(false);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -136,6 +149,20 @@ export default function App() {
     () => resolveTheme(prefs.theme_id ?? "normal", prefs.custom_colors, prefs.glass_opacity ?? 0.82),
     [prefs.theme_id, prefs.custom_colors, prefs.glass_opacity]
   );
+  const isPs2 = resolvedTheme.styleKind === "ps2";
+
+  // Trigger PS2 3D intro when switching from a non-PS2 theme to PS2 (if enabled)
+  useEffect(() => {
+    if (!hasInitializedCtxRef.current) return;
+    const cur = prefs.theme_id ?? "normal";
+    if (prevThemeIdRef.current !== "ps2" && cur === "ps2" && (prefs.ps2_intro_enabled ?? true)) {
+      setPs2Booting(true);
+    }
+    if (cur !== "ps2") {
+      setPs2Mc3dOpen(false);
+    }
+    prevThemeIdRef.current = cur;
+  }, [prefs.theme_id, prefs.ps2_intro_enabled]);
 
   // Sync native Windows Acrylic/Mica backdrop tint with active WinRust theme
   useEffect(() => {
@@ -175,6 +202,13 @@ export default function App() {
         setDrives(driveList);
         setViewMode(context.state.preferences.default_view);
         setShowInspector(context.state.preferences.show_inspector);
+        const initialThemeId = context.state.preferences.theme_id ?? "normal";
+        const introEnabled = context.state.preferences.ps2_intro_enabled ?? true;
+        prevThemeIdRef.current = initialThemeId;
+        hasInitializedCtxRef.current = true;
+        if (initialThemeId === "ps2" && introEnabled) {
+          setPs2Booting(true);
+        }
         setTabs((prev) =>
           prev.map((t) =>
             t.id === "tab-initial"
@@ -747,6 +781,12 @@ export default function App() {
         goForward();
         return;
       }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "m" && isPs2) {
+        e.preventDefault();
+        setPs2Mc3dOpen((v) => !v);
+        return;
+      }
+
       if (e.altKey && e.key === "ArrowUp") {
         e.preventDefault();
         goUp();
@@ -780,6 +820,10 @@ export default function App() {
         e.preventDefault();
         handlePaste();
       } else if (e.key === "Escape") {
+        if (ps2Mc3dOpen) {
+          setPs2Mc3dOpen(false);
+          return;
+        }
         if (bigPicture) {
           handleToggleBigPicture(false);
         }
@@ -813,6 +857,8 @@ export default function App() {
     handlePaste,
     bigPicture,
     handleToggleBigPicture,
+    isPs2,
+    ps2Mc3dOpen,
   ]);
 
   // QuickLook prev/next navigation
@@ -841,6 +887,7 @@ export default function App() {
       className={`app-shell ${isMaximized || bigPicture ? "maximized" : ""} ${bigPicture ? "big-picture-shell" : ""}`}
       data-style-kind={resolvedTheme.styleKind}
       data-theme-mode={resolvedTheme.isLight ? "light" : "dark"}
+      data-ps2-crt={isPs2 && ps2Crt ? "true" : undefined}
       style={rootStyle}
       onClick={() => setContextMenu(null)}
     >
@@ -850,6 +897,11 @@ export default function App() {
           activeTabId={activeTabId}
           sidebarOpen={sidebarOpen}
           isMaximized={isMaximized}
+          isPs2={isPs2}
+          ps2Crt={ps2Crt}
+          onTogglePs2Crt={() => setPs2Crt((v) => !v)}
+          onReplayPs2Boot={() => setPs2Booting(true)}
+          onOpenPs2MemoryCard3d={() => setPs2Mc3dOpen(true)}
           onToggleSidebar={() => setSidebarOpen((v) => !v)}
           onSelectTab={setActiveTabId}
           onCloseTab={closeTab}
@@ -890,6 +942,7 @@ export default function App() {
             navOrder={prefs.nav_order ?? ["home", "cinema"]}
             drives={drives}
             tagsMap={tagsMap}
+            isPs2={isPs2}
             onNavigateHome={() => navigate({ kind: "home" })}
             onNavigateCinema={() => navigate({ kind: "cinema" })}
             onNavigatePath={(path) => navigate({ kind: "folder", path })}
@@ -942,13 +995,39 @@ export default function App() {
 
           <div
             className={`content-scroll ${activeTab.target.kind === "cinema" && !isSearchOverlay ? "cinema-scroll" : ""}`}
+            data-ps2-screen={
+              activeTab.target.kind === "home" && !isSearchOverlay
+                ? "home"
+                : activeTab.target.kind === "cinema" && !isSearchOverlay
+                  ? "cinema"
+                  : activeTab.target.kind === "tag"
+                    ? "tag"
+                    : "browser"
+            }
             onClick={() => setSelectedPaths(new Set())}
           >
+            {isPs2 && activeTab.target.kind === "folder" && !isSearchOverlay && (
+              <div className="ps2-browser-header">
+                <div className="ps2-browser-header__left">
+                  <span className="ps2-browser-header__kicker">Navegador</span>
+                  <span className="ps2-browser-header__title">
+                    {getPathBaseName(activeTab.target.path)}
+                  </span>
+                </div>
+                <span className="ps2-browser-header__right">
+                  {visibleEntries.length}{" "}
+                  {visibleEntries.length === 1 ? "item" : "itens"} ·{" "}
+                  {activeTab.target.path}
+                </span>
+              </div>
+            )}
+
             {activeTab.target.kind === "cinema" && !isSearchOverlay && ctx ? (
               <CinemaView
                 hdRoot={ctx.hd_root}
                 searchQuery={searchQuery}
                 bigPicture={bigPicture}
+                isPs2={isPs2}
                 surpriseTrigger={surpriseTrigger}
                 onToggleBigPicture={handleToggleBigPicture}
                 onPlayFile={async ({ entry, itemKey, title, mediaType, season, episode }) => {
@@ -971,32 +1050,68 @@ export default function App() {
                 onToast={showToast}
               />
             ) : activeTab.target.kind === "home" && !isSearchOverlay ? (
-              <HomeOverview
-                overview={overview}
-                loading={overviewLoading}
-                selectedPaths={selectedPaths}
-                tagsMap={tagsMap}
-                onSelect={handleSelect}
-                onOpenEntry={handleOpenEntry}
-                onNavigateCinema={() => navigate({ kind: "cinema" })}
-                onEnterBigPicture={() => handleToggleBigPicture(true)}
-                onSurpriseMe={() => {
-                  navigate({ kind: "cinema" });
-                  setSurpriseTrigger((n) => n + 1);
-                }}
-                onNavigatePath={(path) => navigate({ kind: "folder", path })}
-                onContextMenu={(e, entry) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSelectedPaths(new Set([entry.path]));
-                  setContextMenu({ x: e.clientX, y: e.clientY, entry });
-                }}
-                onQuickLook={(entry) => setQuickLookEntry(entry)}
-              />
+              isPs2 ? (
+                <Ps2HomeView
+                  overview={overview}
+                  loading={overviewLoading}
+                  selectedPaths={selectedPaths}
+                  tagsMap={tagsMap}
+                  onSelect={handleSelect}
+                  onOpenEntry={handleOpenEntry}
+                  onNavigateCinema={() => navigate({ kind: "cinema" })}
+                  onEnterBigPicture={() => handleToggleBigPicture(true)}
+                  onSurpriseMe={() => {
+                    navigate({ kind: "cinema" });
+                    setSurpriseTrigger((n) => n + 1);
+                  }}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenMemoryCard3d={() => setPs2Mc3dOpen(true)}
+                  onNavigatePath={(path) => navigate({ kind: "folder", path })}
+                  onContextMenu={(e, entry) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSelectedPaths(new Set([entry.path]));
+                    setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                  }}
+                  onQuickLook={(entry) => setQuickLookEntry(entry)}
+                />
+              ) : (
+                <HomeOverview
+                  overview={overview}
+                  loading={overviewLoading}
+                  selectedPaths={selectedPaths}
+                  tagsMap={tagsMap}
+                  onSelect={handleSelect}
+                  onOpenEntry={handleOpenEntry}
+                  onNavigateCinema={() => navigate({ kind: "cinema" })}
+                  onEnterBigPicture={() => handleToggleBigPicture(true)}
+                  onSurpriseMe={() => {
+                    navigate({ kind: "cinema" });
+                    setSurpriseTrigger((n) => n + 1);
+                  }}
+                  onNavigatePath={(path) => navigate({ kind: "folder", path })}
+                  onContextMenu={(e, entry) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSelectedPaths(new Set([entry.path]));
+                    setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                  }}
+                  onQuickLook={(entry) => setQuickLookEntry(entry)}
+                />
+              )
             ) : loading ? (
               <div className="empty-state">
-                <FolderOpen size={32} color="var(--accent)" />
-                <div>Lendo arquivos...</div>
+                {isPs2 ? (
+                  <>
+                    <Ps2Rods size={64} loading />
+                    <div className="ps2-loading-text">Lendo Memory Card...</div>
+                  </>
+                ) : (
+                  <>
+                    <FolderOpen size={32} color="var(--accent)" />
+                    <div>Lendo arquivos...</div>
+                  </>
+                )}
               </div>
             ) : visibleEntries.length === 0 ? (
               <div className="empty-state">
@@ -1042,6 +1157,7 @@ export default function App() {
               <FileGridView
                 entries={visibleEntries}
                 catalog={viewMode === "catalog"}
+                isPs2={isPs2}
                 selectedPaths={selectedPaths}
                 tagsMap={tagsMap}
                 renamingPath={renamingPath}
@@ -1066,6 +1182,7 @@ export default function App() {
         {!bigPicture && showInspector && activeTab.target.kind !== "cinema" && (
           <InspectorPane
             entry={primarySelected}
+            isPs2={isPs2}
             tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
             folderSize={primarySelected ? folderSizes[primarySelected.path] : undefined}
             calculatingSize={
@@ -1083,6 +1200,13 @@ export default function App() {
 
       {!bigPicture && (
         <StatusBar
+          isPs2={isPs2}
+          canBack={activeTab.historyIndex > 0}
+          hasSelection={Boolean(primarySelected)}
+          onBack={goBack}
+          onOpenSelected={() => primarySelected && handleOpenEntry(primarySelected)}
+          onQuickLookSelected={() => primarySelected && setQuickLookEntry(primarySelected)}
+          onOpenSettings={() => setSettingsOpen(true)}
           itemCount={
             activeTab.target.kind === "home" && !isSearchOverlay
               ? overview?.counts.total ?? 0
@@ -1154,6 +1278,10 @@ export default function App() {
           ffprobeAvailable={ctx.ffprobe_available}
           onChange={handleSavePrefs}
           onClearCache={handleClearCache}
+          onReplayPs2Intro={() => {
+            setSettingsOpen(false);
+            setPs2Booting(true);
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}
@@ -1198,6 +1326,29 @@ export default function App() {
 
       {toast && (
         <div className={`toast ${toast.error ? "error" : ""}`}>{toast.msg}</div>
+      )}
+
+      {isPs2 && ps2Booting && (
+        <Ps2IntroOverlay
+          hdLabel={ctx?.hd_label ?? "RustyHD"}
+          hdRoot={ctx?.hd_root ?? "H:\\"}
+          overview={overview}
+          onDone={() => setPs2Booting(false)}
+        />
+      )}
+
+      {isPs2 && ps2Mc3dOpen && (
+        <React.Suspense fallback={null}>
+          <Ps2MemoryCard3DEasterEgg
+            hdLabel={ctx?.hd_label ?? "RustyHD"}
+            capacityGb={
+              overview?.drive && overview.drive.total_bytes > 0
+                ? String(Math.round(overview.drive.total_bytes / 1_000_000_000))
+                : "500"
+            }
+            onClose={() => setPs2Mc3dOpen(false)}
+          />
+        </React.Suspense>
       )}
     </div>
   );

@@ -1,0 +1,2367 @@
+/* =====================================================================
+ * PlayStation 2 (OSDSYS 2.00) Theme — inspired by t1mdurden/ps2ui
+ * Visual primitives + strict scoping under .app-shell[data-style-kind="ps2"]
+ * All non-PS2 themes remain 100% untouched.
+ * ===================================================================== */
+
+@property --ps2-rods-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 200;
+}
+@property --ps2-rod-out {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --ps2-ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+/* =====================================================================
+ * SHARED PS2 VISUAL PRIMITIVES (used in PS2 mode & Settings preview)
+ * ===================================================================== */
+
+.ps2-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.ps2-logo__svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 8px rgba(12, 151, 221, 0.38));
+}
+
+.ps2-logo--compact .ps2-logo__svg {
+  height: 17px;
+  width: auto;
+}
+
+.ps2-logo--mini .ps2-logo__svg {
+  height: 14px;
+  width: auto;
+}
+
+.ps2-logo--hero .ps2-logo__svg {
+  height: 54px;
+  width: auto;
+  filter: drop-shadow(0 0 18px rgba(22, 193, 231, 0.45));
+}
+
+.ps2-logo__sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  line-height: 1.2;
+  color: rgba(236, 236, 240, 0.62);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.1), 0 -1px 0 rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.ps2-logo--animated .ps2-logo__svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ps2-logo-draw 780ms cubic-bezier(0.19, 1, 0.22, 1) calc(80ms + var(--i, 0) * 100ms) forwards;
+}
+
+@keyframes ps2-logo-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* DualShock 2 outline face-button glyphs */
+.ps2-glyph {
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  overflow: visible;
+}
+.ps2-glyph--cross { color: #8197ec; }
+.ps2-glyph--circle { color: #e8505e; }
+.ps2-glyph--triangle { color: #3fc48e; }
+.ps2-glyph--square { color: #ef8ad9; }
+
+/* Settings theme gallery preview card (visible from any active theme) */
+.theme-mini-window.ps2-preview {
+  background:
+    radial-gradient(90% 80% at 50% 115%, rgba(30, 93, 219, 0.55) 0%, rgba(0, 43, 92, 0.45) 45%, #131216 85%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.04) 0 1px,
+      transparent 1px 5px
+    ),
+    #0e0d12;
+  border-radius: 3px;
+  padding: 6px 7px 5px;
+  justify-content: space-between;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.theme-mini-window.ps2-preview .ps2-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.theme-mini-window.ps2-preview .ps2-preview-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.theme-mini-window.ps2-preview .ps2-preview-dock {
+  background: #060608;
+  border-top: 1px solid #38363e;
+  border-radius: 1px;
+  height: 11px;
+  gap: 6px;
+}
+
+/* Orbiting 3D lights sphere */
+.ps2-orbit {
+  position: relative;
+  width: var(--orbit-size, 110px);
+  aspect-ratio: 1;
+  perspective: 520px;
+  transform-style: preserve-3d;
+  flex: none;
+}
+
+.ps2-orbit__sphere {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: ps2-orbit-turn calc(var(--ps2-dur-orbit, 6s) * 4) linear infinite;
+}
+
+.ps2-orbit__loop {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(var(--rz)) rotateX(var(--rx)) rotateY(var(--ry));
+}
+
+.ps2-orbit__loop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 200, 255, 0.18);
+}
+
+.ps2-orbit__trail,
+.ps2-orbit__spin {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: ps2-orbit-lap var(--lap, 6s) linear infinite;
+}
+
+.ps2-orbit__trail {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0turn 0.6turn,
+    rgba(130, 205, 255, 0.08) 0.75turn,
+    rgba(150, 215, 255, 0.58) 1turn
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px), #000 100%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px), #000 100%, transparent 100%);
+}
+
+.ps2-orbit__arm {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--a));
+}
+
+.ps2-orbit__dot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--orbit-size, 110px) * 0.072);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #f4fbff;
+  box-shadow:
+    0 0 calc(var(--orbit-size, 110px) * 0.03) 1px #c9ecff,
+    0 0 calc(var(--orbit-size, 110px) * 0.11) calc(var(--orbit-size, 110px) * 0.02) rgba(70, 160, 255, 0.78);
+}
+
+@keyframes ps2-orbit-turn {
+  to { transform: rotateY(360deg); }
+}
+@keyframes ps2-orbit-lap {
+  to { transform: rotate(360deg); }
+}
+
+/* 12 Crystal rods wheel */
+.ps2-rods {
+  position: relative;
+  width: var(--rods-size, 220px);
+  aspect-ratio: 1;
+  perspective: 900px;
+  flex: none;
+  transition: --ps2-rods-hue 800ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.ps2-rods__wheel {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(34deg) rotateY(-16deg);
+}
+
+.ps2-rods__rod {
+  --w: calc(var(--rods-size, 220px) * 0.062);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  height: calc(var(--rods-size, 220px) * var(--len));
+  margin-left: calc(var(--w) / -2);
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transform:
+    rotate(calc(var(--i) * 30deg + 180deg))
+    translateY(calc(var(--rods-size, 220px) * 0.12))
+    scaleY(var(--ps2-rod-out));
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--ps2-rods-hue) 80% 62% / 0.22) 0%,
+    hsl(var(--ps2-rods-hue) 95% 86% / 0.72) 38%,
+    hsl(var(--ps2-rods-hue) 85% 66% / 0.44) 55%,
+    hsl(var(--ps2-rods-hue) 75% 48% / 0.16) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--ps2-rods-hue) 90% 85% / 0.35),
+    0 0 calc(var(--rods-size, 220px) * 0.03) hsl(var(--ps2-rods-hue) 95% 65% / 0.35);
+  opacity: calc(0.55 + var(--len));
+}
+
+.ps2-rods__rod::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
+  translate: -110% 0;
+  animation: ps2-rod-glint 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: calc(var(--i) * -0.27s);
+}
+
+.ps2-rods__light {
+  --d: calc(var(--rods-size, 220px) * 0.026);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%;
+  transform:
+    rotate(calc(var(--i) * 45deg + 22deg))
+    translateY(calc(var(--rods-size, 220px) * -0.09 * var(--ps2-ring)));
+  background: #f2fbff;
+  box-shadow: 0 0 calc(var(--d) * 1.6) hsl(var(--ps2-rods-hue) 95% 75% / 0.9);
+}
+
+.ps2-rods--enter .ps2-rods__light {
+  animation: ps2-ring-contract 520ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.ps2-rods--enter .ps2-rods__rod {
+  animation: ps2-rod-burst 760ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  animation-delay: calc(200ms + var(--i) * 18ms);
+}
+.ps2-rods--loading .ps2-rods__rod {
+  animation: ps2-rods-step 1.2s linear infinite;
+  animation-delay: calc((var(--i) - 12) * 0.1s);
+}
+
+@keyframes ps2-rod-glint {
+  0%, 55% { translate: -110% 0; }
+  100% { translate: 110% 0; }
+}
+@keyframes ps2-ring-contract {
+  from { --ps2-ring: 1.6; }
+  to { --ps2-ring: 1; }
+}
+@keyframes ps2-rod-burst {
+  from { --ps2-rod-out: 0; }
+  to { --ps2-rod-out: 1; }
+}
+@keyframes ps2-rods-step {
+  0% { opacity: 1; filter: brightness(1.6); }
+  35%, 100% { opacity: 0.25; filter: none; }
+}
+
+/* 3D Glass Cube */
+.ps2-cube {
+  --cube-tint: rgba(200, 225, 255, 0.12);
+  width: var(--cube-size, 56px);
+  height: var(--cube-size, 56px);
+  perspective: 900px;
+  display: inline-block;
+  flex: none;
+}
+
+.ps2-cube__box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(-36deg);
+}
+
+.ps2-cube--spin .ps2-cube__box {
+  animation: ps2-cube-tumble 16s linear infinite;
+}
+
+.ps2-cube__face {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cube-tint);
+  background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 44%);
+  border: 1px solid rgba(235, 245, 255, 0.52);
+  box-shadow: inset 0 0 calc(var(--cube-size, 56px) * 0.2) rgba(120, 195, 255, 0.28);
+}
+
+.ps2-cube__face--top { background-color: rgba(230, 236, 245, 0.32); }
+.ps2-cube__face--front { transform: translateZ(calc(var(--cube-size, 56px) / 2)); }
+.ps2-cube__face--back { transform: rotateY(180deg) translateZ(calc(var(--cube-size, 56px) / 2)); }
+.ps2-cube__face--right { transform: rotateY(90deg) translateZ(calc(var(--cube-size, 56px) / 2)); }
+.ps2-cube__face--left { transform: rotateY(-90deg) translateZ(calc(var(--cube-size, 56px) / 2)); }
+.ps2-cube__face--top { transform: rotateX(90deg) translateZ(calc(var(--cube-size, 56px) / 2)); }
+.ps2-cube__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--cube-size, 56px) / 2)); }
+
+@keyframes ps2-cube-tumble {
+  from { transform: rotateX(-24deg) rotateY(-36deg); }
+  to { transform: rotateX(-24deg) rotateY(324deg); }
+}
+
+/* Spinning PS2 DVD / CD-ROM Disc */
+.ps2-disc {
+  position: relative;
+  width: var(--disc-size, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.38),
+    0 calc(var(--disc-size, 44px) * 0.08) calc(var(--disc-size, 44px) * 0.18) rgba(0, 0, 0, 0.55);
+  -webkit-mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+  mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+}
+
+.ps2-disc__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 11%,
+      rgba(210, 215, 225, 0.55) 11.5% 15%,
+      #0b0b0e 15.5% 30%,
+      #c9ccd6 30.5% 31.5%,
+      transparent 32%
+    ),
+    var(--disc-face);
+}
+
+.ps2-disc--dvd {
+  --disc-face: conic-gradient(
+    from 20deg,
+    #c9a14a, #e8b27a, #9fb2c4, #d8dde3, #caa070, #e0a15d, #8fa6c9, #d6dbe2, #c9a14a
+  );
+}
+.ps2-disc--cd {
+  --disc-face: conic-gradient(
+    from 20deg,
+    #1b2a8f, #3a52d8, #6d4fc8, #2a3fb8, #1b2a8f, #4a7ae8, #5a3fb0, #2a3fb8, #1b2a8f
+  );
+}
+
+.ps2-disc__flare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 44%,
+    rgba(255, 120, 40, 0.48) 49%,
+    rgba(255, 245, 220, 0.78) 50%,
+    rgba(255, 120, 40, 0.48) 51%,
+    transparent 56%
+  );
+  mix-blend-mode: screen;
+}
+
+.ps2-disc--spin .ps2-disc__face {
+  animation: ps2-disc-read 1.1s linear infinite;
+}
+
+@keyframes ps2-disc-read {
+  to { transform: rotate(360deg); }
+}
+
+/* Chamfered PS2 Memory Card (matte black or translucent cobalt blue) */
+.ps2-mc {
+  --s: var(--mc-size, 132px);
+  position: relative;
+  width: var(--s);
+  aspect-ratio: 1.08;
+  perspective: calc(var(--s) * 5);
+  flex: none;
+  font-family: "Helvetica Neue", Helvetica, Arimo, Arial, sans-serif;
+}
+
+.ps2-mc__body {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--s) * 0.04);
+  background-color: #1d1c21;
+  background-image:
+    var(--ps2-pebble, none),
+    linear-gradient(160deg, #2a292f 0%, #1b1a1f 48%, #121115 100%);
+  clip-path: polygon(0 0, 88% 0, 100% 13%, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.7);
+  transition: transform 420ms cubic-bezier(0.19, 1, 0.22, 1), filter 250ms ease;
+}
+
+.ps2-mc--cobalt .ps2-mc__body {
+  background-color: #0b3a91;
+  background-image:
+    linear-gradient(160deg, rgba(45, 135, 255, 0.85) 0%, rgba(12, 64, 168, 0.92) 48%, rgba(4, 30, 96, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(160, 220, 255, 0.55),
+    inset 0 -2px 0 rgba(2, 16, 62, 0.88),
+    inset 0 0 0 2px rgba(20, 95, 220, 0.45);
+}
+
+.ps2-mc__circuit {
+  position: absolute;
+  inset: 46% 12% 14% 14%;
+  opacity: 0;
+  pointer-events: none;
+  border: 1px solid rgba(130, 200, 255, 0.22);
+  background:
+    linear-gradient(90deg, rgba(130, 200, 255, 0.14) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(0deg, rgba(130, 200, 255, 0.14) 1px, transparent 1px) 0 0 / 12px 12px;
+}
+.ps2-mc--cobalt .ps2-mc__circuit {
+  opacity: 0.7;
+}
+
+.ps2-mc__grip {
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 10%;
+  width: 6.5%;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.52) 0 calc(var(--s) * 0.032),
+    rgba(255, 255, 255, 0.12) calc(var(--s) * 0.032) calc(var(--s) * 0.048)
+  );
+}
+
+.ps2-mc__arrow {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: calc(var(--s) * 0.1);
+  height: calc(var(--s) * 0.055);
+  translate: -50% 0;
+  background: rgba(255, 255, 255, 0.18);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.ps2-mc__brand {
+  position: absolute;
+  top: 16%;
+  right: 10%;
+  font-size: calc(var(--s) * 0.1);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: #6cc8ff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.ps2-mc__cap {
+  position: absolute;
+  top: 30%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(var(--s) * 0.24);
+  font-weight: 700;
+  line-height: 1;
+  color: #f0f6ff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.ps2-mc__cap small {
+  margin-left: 0.1em;
+  font-size: 0.44em;
+  color: rgba(220, 238, 255, 0.9);
+}
+
+.ps2-mc__kind {
+  position: absolute;
+  top: 56%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(var(--s) * 0.072);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(226, 239, 255, 0.88);
+  white-space: nowrap;
+}
+
+.ps2-mc__magic {
+  position: absolute;
+  top: 66%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: calc(var(--s) * 0.056);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: rgba(160, 215, 255, 0.78);
+}
+
+.ps2-mc__label {
+  position: absolute;
+  bottom: 9%;
+  left: 14%;
+  right: 14%;
+  text-align: center;
+  font-size: calc(var(--s) * 0.068);
+  font-weight: 600;
+  color: #e0e84a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps2-mc--flat .ps2-mc__body {
+  transform: rotateX(52deg) rotateZ(-8deg);
+}
+
+.ps2-mc::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(110, 210, 255, 0.34) 0%, rgba(12, 151, 221, 0.12) 40%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 260ms ease;
+}
+.ps2-mc--selected::after {
+  opacity: 1;
+}
+
+/* Rising translucent ambient motes */
+.ps2-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ps2-ambient__mote {
+  position: absolute;
+  bottom: -36px;
+  border-radius: 1px;
+  background-color: rgba(200, 225, 255, 0.1);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, transparent 52%);
+  border: 1px solid rgba(220, 240, 255, 0.36);
+  animation: ps2-mote-rise var(--mote-duration, 20s) linear var(--mote-delay, 0s) infinite;
+  will-change: transform;
+}
+
+@keyframes ps2-mote-rise {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--mote-drift, 0px), -560px, 0) rotate(220deg); }
+}
+
+/* Blue -> cyan slit progress bar */
+.ps2-slit-progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 1px;
+  background: #060608;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 #38363e;
+  overflow: hidden;
+}
+
+.ps2-slit-progress__fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  background: linear-gradient(90deg, #0343c6 0%, #0c97dd 55%, #16c1e7 100%);
+  box-shadow: 0 0 8px rgba(22, 193, 231, 0.65);
+  transition: width 600ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* PS2 Live OSDSYS Clock */
+.ps2-clock {
+  font-family: "Helvetica Neue", Helvetica, Arimo, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #ececf0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+  padding: 0 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Boot sequence overlay (when switching into PS2 theme or clicking BOOT) */
+.ps2-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background:
+    radial-gradient(120% 80% at 50% 118%, #1e5ddb 0%, #0044a0 26%, #002b5c 48%, #001428 74%, #000814 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  animation: ps2-boot-fade-in-out 1950ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.ps2-boot-overlay__camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+  animation: ps2-boot-push 1950ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.ps2-boot-overlay__towers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  height: 54%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 22px;
+  filter: drop-shadow(0 0 18px rgba(90, 160, 255, 0.42));
+}
+
+.ps2-boot-overlay__tower {
+  width: 9px;
+  height: 0;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(
+    to top,
+    rgba(120, 175, 255, 0) 0%,
+    #1e5ddb 40%,
+    #5cc9fb 86%,
+    #e6f4ff 100%
+  );
+  box-shadow: 0 0 10px rgba(120, 180, 255, 0.65);
+  transition: height 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--tower-delay, 0ms);
+}
+
+.ps2-boot-overlay--risen .ps2-boot-overlay__tower {
+  height: var(--tower-h, 60%);
+}
+
+.ps2-boot-overlay__comets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ps2-boot-overlay__comet {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  left: -8%;
+  opacity: 0;
+}
+
+.ps2-boot-overlay--risen .ps2-boot-overlay__comet {
+  animation: ps2-boot-comet 1400ms cubic-bezier(0.19, 1, 0.22, 1) forwards;
+}
+
+.ps2-boot-overlay__comet--a { top: 24%; background: #8197ec; box-shadow: 0 0 14px #8197ec; animation-delay: 80ms; }
+.ps2-boot-overlay__comet--b { top: 38%; background: #3fc48e; box-shadow: 0 0 14px #3fc48e; animation-delay: 220ms; }
+.ps2-boot-overlay__comet--c { top: 56%; background: #e8505e; box-shadow: 0 0 14px #e8505e; animation-delay: 360ms; }
+.ps2-boot-overlay__comet--d { top: 47%; background: #ef8ad9; box-shadow: 0 0 14px #ef8ad9; animation-delay: 480ms; }
+
+@keyframes ps2-boot-comet {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  14% { opacity: 1; }
+  100% { opacity: 0; transform: translate(118vw, -48px) scale(0.5); }
+}
+
+.ps2-boot-overlay__center {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ps2-boot-overlay__caption {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(242, 247, 255, 0.85);
+  text-shadow: 0 0 12px rgba(150, 195, 255, 0.65);
+}
+
+.ps2-boot-overlay__skip {
+  position: absolute;
+  bottom: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: rgba(236, 236, 240, 0.65);
+  z-index: 4;
+}
+
+@keyframes ps2-boot-push {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.16); }
+}
+
+@keyframes ps2-boot-fade-in-out {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* =====================================================================
+ * FULL UI OVERRIDE — STRICTLY SCOPED TO .app-shell[data-style-kind="ps2"]
+ * ===================================================================== */
+
+.app-shell[data-style-kind="ps2"] {
+  --ps2-ground-void: #010203;
+  --ps2-ground-indigo: #1b193e;
+  --ps2-ground-nebula: radial-gradient(70% 62% at 52% 48%, #5d4d8c 0%, #43376c 38%, #2c2448 72%, #1c1731 100%);
+  --ps2-ground-fog: radial-gradient(125% 115% at 14% 8%, #545750 0%, #373933 30%, #22241f 66%, #12130f 100%);
+  --ps2-ground-boot: radial-gradient(120% 80% at 50% 118%, #1e5ddb 0%, #0044a0 26%, #002b5c 48%, #001428 74%, #000814 100%);
+
+  --ps2-ink: #ececf0;
+  --ps2-ink-2: #a9a9b1;
+  --ps2-ink-3: #6d6d73;
+  --ps2-ink-off: #4a4a50;
+  --ps2-ink-title: #e0e84a;
+  --ps2-ink-focus: #4fc3f0;
+  --ps2-ink-shadow: 0 1px 1px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.4);
+  --ps2-focus-bloom: 0 0 10px rgba(79, 195, 240, 0.5);
+
+  --ps2-glyph-cross: #8197ec;
+  --ps2-glyph-circle: #e8505e;
+  --ps2-glyph-triangle: #3fc48e;
+  --ps2-glyph-square: #ef8ad9;
+
+  --ps2-body: #1d1c21;
+  --ps2-body-hi: #27262c;
+  --ps2-body-lo: #131216;
+  --ps2-slit: #060608;
+  --ps2-seam: #38363e;
+  --ps2-usb: #0243cf;
+  --ps2-usb-edge: #0a2a8f;
+  --ps2-led: #3fd0e0;
+
+  --ps2-logo-a: #0343c6;
+  --ps2-logo-b: #0c97dd;
+  --ps2-logo-c: #16c1e7;
+  --ps2-logo: linear-gradient(180deg, #0343c6 0%, #0c97dd 55%, #16c1e7 100%);
+  --ps2-logo-x: linear-gradient(90deg, #0343c6 0%, #0c97dd 55%, #16c1e7 100%);
+  --ps2-emboss: 0 1px 0 rgba(255, 255, 255, 0.11), 0 -1px 0 rgba(0, 0, 0, 0.85);
+  --ps2-pebble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.12 0 0 0 -0.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ps2-ridges: repeating-linear-gradient(
+    180deg,
+    var(--ps2-seam) 0 1px,
+    var(--ps2-body-hi) 1px 3px,
+    var(--ps2-body) 3px 9px,
+    var(--ps2-slit) 9px 11px
+  );
+
+  --ps2-dur-orbit: 6s;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-pill: 2px;
+  --radius-shell: 4px;
+
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border: 2px solid var(--ps2-slit);
+  box-shadow:
+    inset 0 1px 0 var(--ps2-seam),
+    inset 0 -1px 0 #000000;
+  color: var(--ps2-ink);
+  font-family: "Helvetica Neue", Helvetica, Arimo, Arial, "Segoe UI", sans-serif;
+}
+
+/* Optional subtle CRT scanline & tube vignette ONLY inside main-pane */
+.app-shell[data-style-kind="ps2"][data-ps2-crt="true"] .main-pane {
+  position: relative;
+}
+.app-shell[data-style-kind="ps2"][data-ps2-crt="true"] .main-pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background:
+    radial-gradient(125% 115% at 50% 50%, transparent 64%, rgba(0, 0, 0, 0.34) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.11) 0 1px,
+      transparent 1px 3px
+    );
+}
+
+/* ========== TITLEBAR (CONSOLE FACEPLATE) ========== */
+.app-shell[data-style-kind="ps2"] .titlebar {
+  position: relative;
+  height: 44px;
+  background-color: var(--ps2-body);
+  background-image:
+    var(--ps2-pebble),
+    linear-gradient(180deg, var(--ps2-body-hi) 0%, var(--ps2-body) 40%, var(--ps2-body-lo) 100%);
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: 0 1px 0 var(--ps2-seam);
+  padding: 0 4px 0 10px;
+}
+
+.app-shell[data-style-kind="ps2"] .titlebar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  background: var(--ps2-logo-x);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  border: 1px solid #000;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 var(--ps2-seam);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-brand-lockup:hover {
+  border-color: var(--ps2-usb-edge);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 10px rgba(79, 195, 240, 0.35);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-osdsys-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-emboss);
+  border-left: 1px solid var(--ps2-seam);
+  padding-left: 7px;
+}
+
+.app-shell[data-style-kind="ps2"] .tab-item {
+  height: 30px;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ps2-ink-2);
+  font-weight: 500;
+  text-shadow: var(--ps2-ink-shadow);
+  position: relative;
+}
+
+.app-shell[data-style-kind="ps2"] .tab-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ps2-ink);
+}
+
+.app-shell[data-style-kind="ps2"] .tab-item.active {
+  background: var(--ps2-body-lo);
+  border-color: var(--ps2-slit);
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+  box-shadow: inset 0 2px 0 #0c97dd, inset 0 -1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-hw-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, var(--ps2-body-hi), var(--ps2-body-lo));
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  color: var(--ps2-ink-2);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  flex-shrink: 0;
+  transition: color 140ms ease, box-shadow 140ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-hw-btn:hover {
+  color: var(--ps2-ink-focus);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-hw-btn.active {
+  color: var(--ps2-ink);
+  border-color: var(--ps2-usb-edge);
+  box-shadow: inset 0 1px 0 rgba(79, 195, 240, 0.4), 0 0 8px rgba(79, 195, 240, 0.25);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-led-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #3a3a42;
+  flex-shrink: 0;
+}
+.app-shell[data-style-kind="ps2"] .ps2-led-dot.cyan {
+  background: #3fd0e0;
+  box-shadow: 0 0 6px #3fd0e0;
+}
+.app-shell[data-style-kind="ps2"] .ps2-led-dot.green {
+  background: #3fc48e;
+  box-shadow: 0 0 6px #3fc48e;
+}
+
+.app-shell[data-style-kind="ps2"] .icon-btn,
+.app-shell[data-style-kind="ps2"] .win-btn {
+  border-radius: 2px;
+  color: var(--ps2-ink-2);
+}
+
+.app-shell[data-style-kind="ps2"] .icon-btn:hover:not(:disabled) {
+  background: var(--ps2-body-hi);
+  color: var(--ps2-ink-focus);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .icon-btn.active {
+  background: var(--ps2-usb);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ps2-usb-edge), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.app-shell[data-style-kind="ps2"] .win-btn:hover {
+  background: var(--ps2-body-hi);
+  color: var(--ps2-ink-focus);
+}
+.app-shell[data-style-kind="ps2"] .win-btn.close:hover {
+  background: #c60000;
+  color: #ffffff;
+}
+
+/* ========== NAVBAR (RECESSED CONSOLE CHANNEL) ========== */
+.app-shell[data-style-kind="ps2"] .navbar {
+  background: var(--ps2-body-lo);
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .breadcrumb-pill,
+.app-shell[data-style-kind="ps2"] .search-box {
+  background: var(--ps2-slit);
+  border: 1px solid #000000;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.85), 0 1px 0 var(--ps2-seam);
+  border-radius: 2px;
+}
+
+.app-shell[data-style-kind="ps2"] .breadcrumb-pill.editing,
+.app-shell[data-style-kind="ps2"] .search-box:focus-within {
+  border-color: var(--ps2-ink-focus);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(79, 195, 240, 0.45);
+}
+
+.app-shell[data-style-kind="ps2"] .crumb-btn {
+  border-radius: 2px;
+  color: var(--ps2-ink-2);
+}
+.app-shell[data-style-kind="ps2"] .crumb-btn:hover {
+  background: transparent;
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .crumb-btn.last {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .scope-toggle {
+  border-radius: 2px;
+  background: var(--ps2-body-hi);
+  color: var(--ps2-ink);
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .scope-toggle.hd {
+  background: var(--ps2-usb);
+  border-color: var(--ps2-usb-edge);
+  color: #ffffff;
+}
+
+/* ========== SIDEBAR (CONSOLE DECK & MEMORY CARD SLOTS) ========== */
+.app-shell[data-style-kind="ps2"] .sidebar {
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border-right: 3px solid var(--ps2-slit);
+  box-shadow: inset -1px 0 0 var(--ps2-seam);
+  padding: 0 8px 10px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-sidebar-ridges {
+  margin: 0 -8px 10px;
+  padding: 8px 12px 7px;
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble), var(--ps2-ridges);
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: 0 1px 0 var(--ps2-seam);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-sidebar-ridges__top {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-emboss);
+}
+.app-shell[data-style-kind="ps2"] .ps2-sidebar-ridges__sub {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ps2-led);
+  text-shadow: 0 0 6px rgba(63, 208, 224, 0.45);
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-emboss);
+  padding: 2px 8px 6px;
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-item {
+  border-radius: 2px;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-ink-shadow);
+  padding: 0 9px;
+  border: 1px solid transparent;
+  transition: color 140ms ease, background 140ms ease, text-shadow 140ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-item.active {
+  background: var(--ps2-body-lo);
+  border-color: var(--ps2-slit);
+  box-shadow: inset 2px 0 0 #16c1e7, inset 0 1px 0 var(--ps2-seam);
+  color: var(--ps2-ink-focus);
+  font-weight: 500;
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-count {
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  color: var(--ps2-ink-title);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.app-shell[data-style-kind="ps2"] .drive-item {
+  border-radius: 2px;
+  background: var(--ps2-body-lo);
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  padding: 7px 9px;
+  margin-bottom: 5px;
+}
+
+.app-shell[data-style-kind="ps2"] .drive-item:hover {
+  background: var(--ps2-body-hi);
+}
+.app-shell[data-style-kind="ps2"] .drive-item.active {
+  background: #0d1628;
+  border-color: var(--ps2-usb-edge);
+  box-shadow: inset 0 1px 0 rgba(79, 195, 240, 0.35), 0 0 10px rgba(12, 151, 221, 0.22);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-slot-micro {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ps2-ink-title);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.app-shell[data-style-kind="ps2"] .ps2-slot-magic {
+  color: #6ea9ff;
+  letter-spacing: 0.12em;
+}
+
+.app-shell[data-style-kind="ps2"] .drive-badge {
+  border-radius: 1px;
+  background: var(--ps2-usb);
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.app-shell[data-style-kind="ps2"] .capacity-bar {
+  height: 5px;
+  border-radius: 1px;
+  background: var(--ps2-slit);
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .capacity-fill {
+  border-radius: 0;
+  background: var(--ps2-logo-x);
+  box-shadow: 0 0 6px rgba(22, 193, 231, 0.55);
+}
+
+.app-shell[data-style-kind="ps2"] .sidebar-footer {
+  border-top: 3px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  padding-top: 8px;
+}
+
+/* ========== TOOLBAR (HARDWARE KEYS & OSDSYS VERBS) ========== */
+.app-shell[data-style-kind="ps2"] .toolbar {
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .pill-btn {
+  border-radius: 2px;
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble), linear-gradient(180deg, var(--ps2-body-hi), var(--ps2-body-lo));
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam), 0 1px 0 #000;
+  color: var(--ps2-ink);
+  font-weight: 500;
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .pill-btn:hover:not(:disabled) {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .pill-btn.primary {
+  background: var(--ps2-usb);
+  border-color: var(--ps2-usb-edge);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--ps2-slit);
+  text-shadow: none;
+}
+.app-shell[data-style-kind="ps2"] .pill-btn.primary:hover:not(:disabled) {
+  background: #1153e0;
+  color: #ffffff;
+}
+.app-shell[data-style-kind="ps2"] .pill-btn.active {
+  background: var(--ps2-body-lo);
+  border-color: var(--ps2-ink-focus);
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .filter-pill {
+  border-radius: 2px;
+  border: none;
+  background: transparent;
+  color: var(--ps2-ink-2);
+  font-weight: 500;
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .filter-pill:hover {
+  background: transparent;
+  color: var(--ps2-ink);
+}
+.app-shell[data-style-kind="ps2"] .filter-pill.active {
+  background: transparent;
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .filter-pill.active .filter-count {
+  color: var(--ps2-ink-title);
+}
+
+.app-shell[data-style-kind="ps2"] .sort-select,
+.app-shell[data-style-kind="ps2"] .segmented {
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  border: 1px solid #000;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .seg-btn {
+  border-radius: 1px;
+}
+.app-shell[data-style-kind="ps2"] .seg-btn.active {
+  background: var(--ps2-usb);
+  color: #ffffff;
+}
+
+/* ========== PER-SCREEN OSDSYS GROUNDS ========== */
+.app-shell[data-style-kind="ps2"] .content-scroll {
+  background: var(--ps2-ground-void);
+}
+
+.app-shell[data-style-kind="ps2"] .content-scroll[data-ps2-screen="home"] {
+  background:
+    radial-gradient(95% 48% at 50% 0%, rgba(12, 92, 198, 0.24) 0%, transparent 65%),
+    var(--ps2-ground-void);
+  padding: 0 0 28px;
+}
+
+.app-shell[data-style-kind="ps2"] .content-scroll[data-ps2-screen="browser"],
+.app-shell[data-style-kind="ps2"] .content-scroll[data-ps2-screen="tag"] {
+  background: var(--ps2-ground-fog), #12130f;
+  --ps2-ink-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.65);
+}
+
+.app-shell[data-style-kind="ps2"] .content-scroll[data-ps2-screen="cinema"] {
+  background:
+    radial-gradient(120% 70% at 50% 0%, #002b5c 0%, #001428 45%, #010203 100%);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-browser-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.app-shell[data-style-kind="ps2"] .ps2-browser-header__left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.app-shell[data-style-kind="ps2"] .ps2-browser-header__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .ps2-browser-header__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-shell[data-style-kind="ps2"] .ps2-browser-header__right {
+  font-size: 11.5px;
+  color: var(--ps2-ink);
+  text-shadow: var(--ps2-ink-shadow);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-loading-state {
+  gap: 14px;
+}
+.app-shell[data-style-kind="ps2"] .ps2-loading-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ps2-ink);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+/* ========== PS2 HOME VIEW (OSDSYS MAIN MENU) ========== */
+.app-shell[data-style-kind="ps2"] .ps2-home {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-home-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 30px 28px;
+  background:
+    radial-gradient(85% 95% at 72% 108%, rgba(30, 93, 219, 0.36) 0%, rgba(0, 43, 92, 0.28) 38%, transparent 72%),
+    radial-gradient(60% 70% at 24% 52%, rgba(79, 195, 240, 0.1) 0%, transparent 65%),
+    #010203;
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-stage-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-stage-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-stage-status {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-stage-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 32px;
+  min-height: 238px;
+}
+
+@media (max-width: 860px) {
+  .app-shell[data-style-kind="ps2"] .ps2-stage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-left: 112px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-list-wrap {
+  position: relative;
+  --ps2-line: 34px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-orbit-track {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: calc(var(--ps2-line) / 2);
+  transform: translateY(calc(-50% + var(--ps2-line) * var(--ps2-row, 0)));
+  transition: transform 420ms cubic-bezier(0.19, 1, 0.22, 1);
+  pointer-events: none;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-verb {
+  height: var(--ps2-line);
+  line-height: var(--ps2-line);
+  padding: 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ps2-ink-3);
+  text-shadow: var(--ps2-ink-shadow);
+  text-align: left;
+  white-space: nowrap;
+  transition: color 220ms ease, text-shadow 220ms ease, transform 220ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-verb:hover,
+.app-shell[data-style-kind="ps2"] .ps2-menu-verb:focus-visible,
+.app-shell[data-style-kind="ps2"] .ps2-menu-verb.active {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), 0 0 14px rgba(79, 195, 240, 0.62);
+  transform: translateX(4px);
+  outline: none;
+  box-shadow: none;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-menu-hint {
+  font-size: 12px;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-ink-shadow);
+  min-height: 18px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-identity-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-mc-trigger {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 16px;
+  border-radius: 3px;
+  background: rgba(13, 18, 34, 0.72);
+  border: 1px solid rgba(79, 195, 240, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: left;
+  max-width: 100%;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-mc-trigger:hover {
+  border-color: var(--ps2-ink-focus);
+  background: rgba(2, 67, 207, 0.22);
+  transform: translateY(-2px);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-mc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 145px;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-mc-info__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .ps2-mc-info__title span {
+  color: var(--ps2-ink-2);
+  font-weight: 500;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-mc-info__sub {
+  font-size: 11.5px;
+  color: var(--ps2-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Console front 4-bay slot strip */
+.app-shell[data-style-kind="ps2"] .ps2-console-front {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: var(--ps2-slit);
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-front-bay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background-color: var(--ps2-body);
+  background-image:
+    var(--ps2-pebble),
+    linear-gradient(180deg, var(--ps2-body-hi) 0%, var(--ps2-body) 48%, var(--ps2-body-lo) 100%);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  text-align: left;
+  transition: color 140ms ease, box-shadow 140ms ease;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-front-bay:hover {
+  box-shadow: inset 0 2px 0 #16c1e7, inset 0 0 18px rgba(12, 151, 221, 0.14);
+}
+.app-shell[data-style-kind="ps2"] .ps2-front-bay:hover .ps2-front-bay__value {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-front-bay__slot {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ps2-ink-2);
+  text-shadow: var(--ps2-emboss);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-front-bay__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ps2-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-section {
+  padding: 0 20px;
+}
+
+.app-shell[data-style-kind="ps2"] .section-title {
+  color: var(--ps2-ink-title);
+  font-weight: 700;
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .section-link {
+  color: var(--ps2-ink);
+  font-weight: 500;
+  text-shadow: var(--ps2-ink-shadow);
+  border-radius: 2px;
+}
+.app-shell[data-style-kind="ps2"] .section-link:hover {
+  background: transparent;
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-folder-glyph {
+  color: #4fc3f0;
+  fill: rgba(2, 67, 207, 0.35);
+}
+
+/* ========== FOLDERS & MEDIA CARDS (BROWSER OBJECTS) ========== */
+.app-shell[data-style-kind="ps2"] .folder-tile {
+  border-radius: 2px;
+  background-color: var(--ps2-body);
+  background-image:
+    var(--ps2-pebble),
+    linear-gradient(180deg, var(--ps2-body-hi), var(--ps2-body-lo));
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .folder-tile:hover {
+  border-color: var(--ps2-usb-edge);
+  box-shadow: inset 0 1px 0 #16c1e7, 0 0 14px rgba(12, 151, 221, 0.25);
+  transform: translateY(-1px);
+}
+.app-shell[data-style-kind="ps2"] .folder-tile.selected {
+  background: #0d1628;
+  border-color: var(--ps2-ink-focus);
+  box-shadow: inset 0 2px 0 #16c1e7, 0 0 18px rgba(79, 195, 240, 0.35);
+}
+
+.app-shell[data-style-kind="ps2"] .media-card {
+  border-radius: 3px;
+  background: rgba(19, 18, 22, 0.68);
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 6px;
+}
+
+.app-shell[data-style-kind="ps2"] .media-card:hover {
+  background: rgba(29, 28, 33, 0.9);
+  border-color: rgba(235, 245, 255, 0.36);
+  box-shadow:
+    inset 0 2px 0 #16c1e7,
+    0 0 22px rgba(255, 255, 242, 0.16),
+    0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.app-shell[data-style-kind="ps2"] .media-card.selected {
+  background: rgba(27, 25, 62, 0.92);
+  border-color: var(--ps2-ink-focus);
+  box-shadow:
+    inset 0 2px 0 #16c1e7,
+    0 0 24px rgba(79, 195, 240, 0.42),
+    0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.app-shell[data-style-kind="ps2"] .media-card.selected .card-title {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .media-thumb {
+  border-radius: 2px;
+  background: #0a0b10;
+}
+
+.app-shell[data-style-kind="ps2"] .thumb-badge-tl,
+.app-shell[data-style-kind="ps2"] .thumb-badge-br {
+  border-radius: 1px;
+  background: rgba(6, 6, 8, 0.85);
+  border: 1px solid var(--ps2-seam);
+  color: var(--ps2-ink-title);
+}
+
+/* ========== FILE LIST VIEW (OSDSYS INFO TABLE) ========== */
+.app-shell[data-style-kind="ps2"] .list-table {
+  border: 1px solid var(--ps2-slit);
+  background: rgba(14, 15, 24, 0.55);
+}
+.app-shell[data-style-kind="ps2"] .list-table th {
+  background: var(--ps2-ground-indigo);
+  color: var(--ps2-ink-title);
+  font-weight: 700;
+  border-bottom: 2px solid var(--ps2-slit);
+  box-shadow: inset 0 -1px 0 #0c97dd;
+}
+.app-shell[data-style-kind="ps2"] .list-row {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+.app-shell[data-style-kind="ps2"] .list-row td:first-child,
+.app-shell[data-style-kind="ps2"] .list-row td:last-child {
+  border-radius: 0;
+}
+.app-shell[data-style-kind="ps2"] .list-row:hover {
+  background: rgba(79, 195, 240, 0.08);
+}
+.app-shell[data-style-kind="ps2"] .list-row.selected {
+  background: rgba(27, 25, 62, 0.9);
+  box-shadow: inset 3px 0 0 #16c1e7;
+}
+.app-shell[data-style-kind="ps2"] .list-row.selected td {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+
+/* ========== INSPECTOR PANE (OSDSYS INDIGO SAVE INFO) ========== */
+.app-shell[data-style-kind="ps2"] .inspector {
+  background:
+    linear-gradient(180deg, rgba(27, 25, 62, 0.96) 0%, rgba(16, 15, 38, 0.98) 100%);
+  border-left: 3px solid var(--ps2-slit);
+  box-shadow: inset 1px 0 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .inspector-preview {
+  border-radius: 2px;
+  background: #060608;
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam), 0 0 18px rgba(79, 195, 240, 0.14);
+}
+
+.app-shell[data-style-kind="ps2"] .inspector-name {
+  color: var(--ps2-ink-title);
+  font-weight: 700;
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-inspector-empty {
+  gap: 14px;
+}
+.app-shell[data-style-kind="ps2"] .ps2-inspector-empty__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .meta-badge {
+  border-radius: 1px;
+  background: rgba(6, 6, 8, 0.55);
+  border-color: rgba(235, 245, 255, 0.22);
+  color: var(--ps2-ink);
+}
+.app-shell[data-style-kind="ps2"] .meta-badge.accent {
+  background: var(--ps2-usb);
+  border-color: var(--ps2-usb-edge);
+  color: #ffffff;
+}
+
+.app-shell[data-style-kind="ps2"] .meta-k {
+  color: var(--ps2-ink-2);
+}
+.app-shell[data-style-kind="ps2"] .meta-v {
+  color: var(--ps2-ink);
+}
+
+.app-shell[data-style-kind="ps2"] .action-btn {
+  border-radius: 2px;
+  background-color: var(--ps2-body);
+  background-image:
+    var(--ps2-pebble),
+    linear-gradient(180deg, var(--ps2-body-hi), var(--ps2-body-lo));
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam), 0 1px 0 #000;
+  color: var(--ps2-ink);
+}
+.app-shell[data-style-kind="ps2"] .action-btn:hover:not(:disabled) {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .action-btn.primary {
+  background: var(--ps2-usb);
+  border-color: var(--ps2-usb-edge);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--ps2-slit);
+}
+.app-shell[data-style-kind="ps2"] .action-btn.primary:hover:not(:disabled) {
+  background: #1153e0;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.app-shell[data-style-kind="ps2"] .hash-box {
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  border-color: var(--ps2-seam);
+}
+
+/* ========== STATUS BAR (DUALSHOCK HINT BAR) ========== */
+.app-shell[data-style-kind="ps2"] .statusbar {
+  height: 32px;
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border-top: 3px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  color: var(--ps2-ink);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ps2-ink);
+  text-shadow: var(--ps2-ink-shadow);
+  transition: color 140ms ease, text-shadow 140ms ease;
+}
+.app-shell[data-style-kind="ps2"] .ps2-hint-btn:hover:not(:disabled) {
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-ink-shadow), var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .ps2-hint-btn:disabled {
+  color: var(--ps2-ink-off);
+}
+
+/* ========== CINEMA / DVD PLAYER & DETAIL VIEW ========== */
+.app-shell[data-style-kind="ps2"] .stremio-poster {
+  border-radius: 2px;
+  border: 1px solid var(--ps2-slit);
+  box-shadow: inset 0 3px 0 #0c97dd, 0 8px 22px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+.app-shell[data-style-kind="ps2"] .stremio-poster::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--ps2-logo-x);
+  z-index: 3;
+}
+.app-shell[data-style-kind="ps2"] .stremio-card:hover .stremio-poster {
+  border-color: var(--ps2-ink-focus);
+  box-shadow: 0 0 22px rgba(79, 195, 240, 0.36), 0 12px 26px rgba(0, 0, 0, 0.6);
+}
+.app-shell[data-style-kind="ps2"] .stremio-card-title {
+  color: var(--ps2-ink-title);
+}
+.app-shell[data-style-kind="ps2"] .cinema-hero-progress {
+  background: var(--ps2-logo-x);
+  box-shadow: 0 0 8px rgba(22, 193, 231, 0.65);
+}
+.app-shell[data-style-kind="ps2"] .cinema-play-btn {
+  border-radius: 2px;
+  background: var(--ps2-usb);
+  color: #ffffff;
+  border: 1px solid var(--ps2-usb-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 16px rgba(2, 67, 207, 0.45);
+}
+.app-shell[data-style-kind="ps2"] .cinema-play-btn:hover {
+  background: #1153e0;
+}
+.app-shell[data-style-kind="ps2"] .cinema-section-title {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .detail-tech-card {
+  background: rgba(27, 25, 62, 0.88);
+  border-radius: 2px;
+  border: 1px solid var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .episode-row {
+  border-radius: 2px;
+  background: rgba(19, 18, 22, 0.82);
+  border-color: var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .episode-row:hover {
+  border-color: var(--ps2-ink-focus);
+  background: rgba(27, 25, 62, 0.88);
+}
+.app-shell[data-style-kind="ps2"] .episode-num {
+  border-radius: 1px;
+  background: var(--ps2-usb);
+  color: #ffffff;
+}
+.app-shell[data-style-kind="ps2"] .tv-brand {
+  gap: 12px;
+}
+.app-shell[data-style-kind="ps2"] .tv-tabs {
+  border-radius: 2px;
+  background: var(--ps2-body-lo);
+  border-color: var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .tv-tab {
+  border-radius: 2px;
+}
+.app-shell[data-style-kind="ps2"] .tv-tab.active {
+  background: var(--ps2-usb);
+  color: #ffffff;
+}
+
+/* ========== SETTINGS MODAL (SYSTEM CONFIGURATION NEBULA) ========== */
+.app-shell[data-style-kind="ps2"] .modal-card {
+  border-radius: 3px;
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border: 2px solid var(--ps2-slit);
+  box-shadow:
+    inset 0 1px 0 var(--ps2-seam),
+    0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.app-shell[data-style-kind="ps2"] .modal-header {
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble), linear-gradient(180deg, var(--ps2-body-hi), var(--ps2-body-lo));
+  border-bottom: 3px solid var(--ps2-slit);
+  box-shadow: 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .modal-header strong {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .settings-nav {
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border-right: 3px solid var(--ps2-slit);
+  box-shadow: inset -1px 0 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .settings-nav-header {
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  border: 1px solid #000;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 var(--ps2-seam);
+}
+
+.app-shell[data-style-kind="ps2"] .settings-nav-btn {
+  border-radius: 2px;
+  color: var(--ps2-ink-2);
+}
+.app-shell[data-style-kind="ps2"] .settings-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ps2-ink);
+}
+.app-shell[data-style-kind="ps2"] .settings-nav-btn.active {
+  background: rgba(27, 25, 62, 0.85);
+  border-color: var(--ps2-ink-focus);
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+
+.app-shell[data-style-kind="ps2"] .settings-content {
+  position: relative;
+  background: var(--ps2-ground-nebula), #1c1731;
+}
+.app-shell[data-style-kind="ps2"] .settings-content > *:not(.ps2-settings-rods) {
+  position: relative;
+  z-index: 2;
+}
+.app-shell[data-style-kind="ps2"] .ps2-settings-rods {
+  position: absolute;
+  right: -46px;
+  top: 24px;
+  opacity: 0.28;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-shell[data-style-kind="ps2"] .settings-page-title {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+.app-shell[data-style-kind="ps2"] .settings-page-sub {
+  color: var(--ps2-ink);
+  opacity: 0.84;
+}
+
+.app-shell[data-style-kind="ps2"] .personalization-card {
+  border-radius: 2px;
+  background: rgba(19, 18, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+.app-shell[data-style-kind="ps2"] .personalization-card-title {
+  color: var(--ps2-ink-title);
+  text-shadow: var(--ps2-ink-shadow);
+}
+
+.app-shell[data-style-kind="ps2"] .font-card {
+  border-radius: 2px;
+  background: rgba(10, 10, 14, 0.7);
+  border-color: var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .font-card.selected {
+  background: rgba(2, 67, 207, 0.28);
+  border-color: var(--ps2-ink-focus);
+}
+
+.app-shell[data-style-kind="ps2"] .theme-card-btn.selected .theme-mini-window {
+  border-color: var(--ps2-ink-focus);
+  box-shadow: 0 0 0 2px rgba(79, 195, 240, 0.3), 0 0 16px rgba(79, 195, 240, 0.35);
+}
+
+.app-shell[data-style-kind="ps2"] .ps2-modal-hintbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 8px 16px;
+  background-color: var(--ps2-body);
+  background-image: var(--ps2-pebble);
+  border-top: 3px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam);
+  font-size: 11.5px;
+}
+
+/* ========== CONTEXT MENU, INPUTS, TOAST ========== */
+.app-shell[data-style-kind="ps2"] .context-menu {
+  border-radius: 2px;
+  background-color: var(--ps2-ground-indigo);
+  border: 2px solid var(--ps2-slit);
+  box-shadow: inset 0 1px 0 var(--ps2-seam), 0 16px 36px rgba(0, 0, 0, 0.72);
+}
+.app-shell[data-style-kind="ps2"] .ctx-item {
+  border-radius: 1px;
+  color: var(--ps2-ink);
+}
+.app-shell[data-style-kind="ps2"] .ctx-item:hover {
+  background: rgba(79, 195, 240, 0.14);
+  color: var(--ps2-ink-focus);
+  text-shadow: var(--ps2-focus-bloom);
+}
+.app-shell[data-style-kind="ps2"] .ctx-item.danger {
+  color: var(--ps2-glyph-circle);
+}
+
+.app-shell[data-style-kind="ps2"] .text-input,
+.app-shell[data-style-kind="ps2"] .inline-rename-input {
+  border-radius: 2px;
+  background: var(--ps2-slit);
+  border-color: var(--ps2-seam);
+}
+.app-shell[data-style-kind="ps2"] .text-input:focus,
+.app-shell[data-style-kind="ps2"] .inline-rename-input:focus {
+  border-color: var(--ps2-ink-focus);
+}
+
+.app-shell[data-style-kind="ps2"] .toast {
+  border-radius: 2px;
+  background: var(--ps2-ground-indigo);
+  border: 1px solid var(--ps2-ink-focus);
+  color: var(--ps2-ink);
+  box-shadow: 0 0 16px rgba(79, 195, 240, 0.35), 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps2-orbit__sphere,
+  .ps2-orbit__trail,
+  .ps2-orbit__spin,
+  .ps2-rods__rod::after,
+  .ps2-rods--enter .ps2-rods__light,
+  .ps2-rods--enter .ps2-rods__rod,
+  .ps2-cube--spin .ps2-cube__box,
+  .ps2-disc--spin .ps2-disc__face,
+  .ps2-ambient__mote,
+  .ps2-logo--animated .ps2-logo__svg path,
+  .ps2-boot-overlay,
+  .ps2-boot-overlay__camera,
+  .ps2-boot-overlay__comet {
+    animation: none !important;
+  }
+  .ps2-logo--animated .ps2-logo__svg path {
+    stroke-dashoffset: 0;
+  }
+  .ps2-boot-overlay__tower {
+    height: var(--tower-h, 60%);
+    transition: none;
+  }
+}
+
+/* =====================================================================
+ * 3D PS2 INTRO OVERLAY — inspired by Kevin-Do/Playstation2Intro
+ * ===================================================================== */
+
+.ps2-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: #04050a;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  font-family: "Helvetica Neue", Helvetica, Arimo, Arial, sans-serif;
+}
+
+.ps2-intro__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ps2-intro__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.ps2-intro__title {
+  font-size: clamp(44px, 7vw, 68px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  color: #f6faff;
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.88);
+  text-shadow:
+    0 0 24px rgba(110, 185, 255, 0.65),
+    0 6px 26px rgba(0, 0, 0, 0.88);
+  transform: scale(1.08, 0.86);
+}
+
+.ps2-intro__subtitle {
+  margin-top: 12px;
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: rgba(232, 242, 255, 0.9);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92), 0 0 14px rgba(79, 195, 240, 0.45);
+}
+
+.ps2-intro__telemetry {
+  margin-top: 18px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: #e0e84a;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+.ps2-intro__dive-line {
+  font-size: clamp(15px, 2vw, 21px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #4fc3f0;
+  text-shadow:
+    0 0 18px rgba(79, 195, 240, 0.72),
+    0 2px 12px rgba(0, 0, 0, 0.92);
+}
+
+.ps2-intro__dive-sub {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: rgba(236, 236, 240, 0.88);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.ps2-intro__logo-lockup {
+  gap: 14px;
+}
+
+.ps2-intro__ready {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(236, 244, 255, 0.86);
+  text-shadow: 0 0 14px rgba(22, 193, 231, 0.55), 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.ps2-intro__hud {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 20px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ps2-intro__mute-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 2px;
+  background: rgba(13, 12, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ececf0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.ps2-intro__mute-btn:hover {
+  border-color: #4fc3f0;
+  color: #4fc3f0;
+}
+
+.ps2-intro__skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: rgba(236, 236, 240, 0.74);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
+/* =====================================================================
+ * 3D TRANSPARENT MEMORY CARD EASTER EGG (Three.js)
+ * ===================================================================== */
+
+.ps2-mc3d-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Helvetica Neue", Helvetica, Arimo, Arial, sans-serif;
+  transition: background 320ms ease;
+}
+
+.ps2-mc3d-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ps2-mc3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.ps2-mc3d-topbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  pointer-events: none;
+}
+
+.ps2-mc3d-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-radius: 2px;
+  background: rgba(13, 12, 16, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.ps2-mc3d-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #e0e84a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.ps2-mc3d-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: #0243cf;
+  color: #ffffff;
+}
+
+.ps2-mc3d-close {
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 12, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ececf0;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.ps2-mc3d-close:hover {
+  background: #c60000;
+  border-color: #ff6060;
+  color: #ffffff;
+}
+
+.ps2-mc3d-controls-wrap {
+  position: relative;
+  z-index: 5;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 22px;
+  pointer-events: none;
+}
+
+.ps2-mc3d-controls {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 2px;
+  background: rgba(13, 12, 16, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.ps2-mc3d-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps2-mc3d-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ps2-mc3d-swatch:hover {
+  transform: scale(1.16);
+}
+
+.ps2-mc3d-swatch.active {
+  border-color: #ffffff;
+  transform: scale(1.16);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+}
+
+.ps2-mc3d-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ps2-mc3d-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 2px;
+  background: rgba(39, 38, 44, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ececf0;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.ps2-mc3d-btn:hover {
+  border-color: #4fc3f0;
+  color: #4fc3f0;
+  background: rgba(2, 67, 207, 0.28);
+}
+
+.ps2-mc3d-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(240, 244, 250, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}

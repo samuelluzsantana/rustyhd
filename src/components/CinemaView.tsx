@@ -29,6 +29,7 @@ import type {
 } from "../types";
 import { ThumbMedia } from "./ThumbMedia";
 import { MediaDetailView } from "./MediaDetailView";
+import { Ps2Logo } from "./ps2/Ps2Visuals";
 import { HeroCarousel, type HeroSlideItem } from "./HeroCarousel";
 
 type SelectedItem =
@@ -76,6 +77,7 @@ interface Props {
   hdRoot: string;
   searchQuery: string;
   bigPicture: boolean;
+  isPs2?: boolean;
   surpriseTrigger?: number;
   onToggleBigPicture: (next?: boolean) => void;
   onPlayFile: (params: {
@@ -94,6 +96,7 @@ export const CinemaView: React.FC<Props> = ({
   hdRoot,
   searchQuery,
   bigPicture,
+  isPs2 = false,
   surpriseTrigger = 0,
   onToggleBigPicture,
   onPlayFile,
@@ -850,8 +853,17 @@ export const CinemaView: React.FC<Props> = ({
       {bigPicture && (
         <header className="tv-topbar">
           <div className="tv-brand">
-            <Clapperboard size={22} color="#f5c518" />
-            <span>RustyHD Cinema</span>
+            {isPs2 ? (
+              <>
+                <Ps2Logo variant="compact" />
+                <span>DVD Player</span>
+              </>
+            ) : (
+              <>
+                <Clapperboard size={22} color="#f5c518" />
+                <span>RustyHD Cinema</span>
+              </>
+            )}
           </div>
 
           <nav className="tv-tabs">

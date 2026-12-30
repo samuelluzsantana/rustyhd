@@ -8,7 +8,8 @@ export type StyleKind =
   | "dock"
   | "tiling"
   | "win98"
-  | "aero";
+  | "aero"
+  | "ps2";
 
 export interface FontOption {
   id: FontFamilyId;
@@ -319,6 +320,22 @@ export const WINRUST_THEMES: ThemePreset[] = [
       dim: "#666666",
     },
   },
+  {
+    id: "ps2",
+    name: "PS2",
+    isLight: false,
+    styleKind: "ps2",
+    defaultOpacity: 0.99,
+    colors: {
+      bg: "#131216",
+      line: "#38363e",
+      hover: "#1d1c21",
+      active: "#0243cf",
+      accent: "#4fc3f0",
+      text: "#ececf0",
+      dim: "#a9a9b1",
+    },
+  },
 ];
 
 export interface ColorFieldMeta {
@@ -426,18 +443,23 @@ export function computeThemeCssVars(
   const radii =
     styleKind === "win98"
       ? { sm: "0px", md: "0px", lg: "0px", pill: "0px", shell: "0px" }
-      : styleKind === "terminal" || styleKind === "tiling"
-        ? { sm: "3px", md: "4px", lg: "6px", pill: "4px", shell: "6px" }
-        : styleKind === "geist"
-          ? { sm: "5px", md: "6px", lg: "8px", pill: "999px", shell: "10px" }
-          : styleKind === "dock"
-            ? { sm: "8px", md: "12px", lg: "16px", pill: "999px", shell: "14px" }
-            : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
+      : styleKind === "ps2"
+        ? { sm: "2px", md: "3px", lg: "4px", pill: "2px", shell: "4px" }
+        : styleKind === "terminal" || styleKind === "tiling"
+          ? { sm: "3px", md: "4px", lg: "6px", pill: "4px", shell: "6px" }
+          : styleKind === "geist"
+            ? { sm: "5px", md: "6px", lg: "8px", pill: "999px", shell: "10px" }
+            : styleKind === "dock"
+              ? { sm: "8px", md: "12px", lg: "16px", pill: "999px", shell: "14px" }
+              : { sm: "6px", md: "9px", lg: "12px", pill: "999px", shell: "10px" };
 
   const selectedFont = getFontOption(fontFamily);
   const fontMono =
     '"Geist Mono Variable", "Geist Mono", "Cascadia Code", Consolas, monospace';
-  const fontUi = selectedFont.stack;
+  const fontUi =
+    styleKind === "ps2"
+      ? '"Helvetica Neue", Helvetica, Arimo, Arial, "Segoe UI", sans-serif'
+      : selectedFont.stack;
 
   const accentIsLight = isColorLight(colors.accent);
   const accentStrong = darkenOrLighten(colors.accent, accentIsLight ? -24 : -18);

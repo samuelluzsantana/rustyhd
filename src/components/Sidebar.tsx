@@ -23,6 +23,7 @@ interface Props {
   navOrder: string[];
   drives: DriveInfo[];
   tagsMap: Record<string, string[]>;
+  isPs2?: boolean;
   onNavigateHome: () => void;
   onNavigateCinema: () => void;
   onNavigatePath: (path: string) => void;
@@ -61,6 +62,7 @@ export const Sidebar: React.FC<Props> = ({
   navOrder,
   drives,
   tagsMap,
+  isPs2 = false,
   onNavigateHome,
   onNavigateCinema,
   onNavigatePath,
@@ -97,6 +99,13 @@ export const Sidebar: React.FC<Props> = ({
 
   return (
     <aside className="sidebar">
+      {isPs2 && (
+        <div className="ps2-sidebar-ridges">
+          <span className="ps2-sidebar-ridges__top">PLAYSTATION 2</span>
+          <span className="ps2-sidebar-ridges__sub">MEMORY CARD · OSDSYS</span>
+        </div>
+      )}
+
       <div className="sidebar-section">
         {effectiveNavOrder.map((navId) => {
           const isHome = navId === "home";
@@ -141,10 +150,16 @@ export const Sidebar: React.FC<Props> = ({
               {isHome ? (
                 <Home size={15} color="var(--accent)" />
               ) : (
-                <Clapperboard size={15} color="#f5c518" />
+                <Clapperboard size={15} color={isPs2 ? "#4fc3f0" : "#f5c518"} />
               )}
               <span className="sidebar-item-text">
-                {isHome ? "Início" : "Cinema"}
+                {isHome
+                  ? isPs2
+                    ? "Navegador"
+                    : "Início"
+                  : isPs2
+                    ? "DVD Player · Cinema"
+                    : "Cinema"}
               </span>
             </button>
           );
@@ -201,7 +216,7 @@ export const Sidebar: React.FC<Props> = ({
 
       <div className="sidebar-section">
         <div className="sidebar-label">Unidades</div>
-        {drives.map((drive) => {
+        {drives.map((drive, idx) => {
           const pct =
             drive.total_bytes > 0
               ? Math.min(100, Math.round((drive.used_bytes / drive.total_bytes) * 100))
@@ -215,6 +230,12 @@ export const Sidebar: React.FC<Props> = ({
               onClick={() => onNavigatePath(drive.mount_point)}
               title={`${drive.name} (${drive.file_system}) — ${formatBytes(drive.available_bytes)} livres`}
             >
+              {isPs2 && (
+                <div className="ps2-slot-micro">
+                  <span>SLOT {idx + 1}</span>
+                  <span className="ps2-slot-magic">MAGICGATE</span>
+                </div>
+              )}
               <div className="drive-row">
                 <HardDrive
                   size={14}
@@ -259,7 +280,9 @@ export const Sidebar: React.FC<Props> = ({
       <div className="sidebar-footer">
         <button className="sidebar-item" onClick={onOpenSettings}>
           <Settings size={15} />
-          <span className="sidebar-item-text">Configurações</span>
+          <span className="sidebar-item-text">
+            {isPs2 ? "Configuração do Sistema" : "Configurações"}
+          </span>
         </button>
       </div>
     </aside>

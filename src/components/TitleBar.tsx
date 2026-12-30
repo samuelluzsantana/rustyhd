@@ -15,12 +15,18 @@ import {
   Zap,
 } from "lucide-react";
 import type { BrowserTab } from "../types";
+import { Ps2Clock, Ps2Logo } from "./ps2/Ps2Visuals";
 
 interface Props {
   tabs: BrowserTab[];
   activeTabId: string;
   sidebarOpen: boolean;
   isMaximized: boolean;
+  isPs2?: boolean;
+  ps2Crt?: boolean;
+  onTogglePs2Crt?: () => void;
+  onReplayPs2Boot?: () => void;
+  onOpenPs2MemoryCard3d?: () => void;
   onToggleSidebar: () => void;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
@@ -34,6 +40,11 @@ export const TitleBar: React.FC<Props> = ({
   activeTabId,
   sidebarOpen,
   isMaximized,
+  isPs2 = false,
+  ps2Crt = true,
+  onTogglePs2Crt,
+  onReplayPs2Boot,
+  onOpenPs2MemoryCard3d,
   onToggleSidebar,
   onSelectTab,
   onCloseTab,
@@ -44,6 +55,19 @@ export const TitleBar: React.FC<Props> = ({
   const win = getCurrentWindow();
   const [dragTabId, setDragTabId] = useState<string | null>(null);
   const [dropTabId, setDropTabId] = useState<string | null>(null);
+  const logoClicksRef = React.useRef({ count: 0, lastMs: 0 });
+
+  const handlePs2LogoClick = () => {
+    const now = Date.now();
+    const prev = logoClicksRef.current;
+    const count = now - prev.lastMs <= 1200 ? prev.count + 1 : 1;
+    if (count >= 3) {
+      logoClicksRef.current = { count: 0, lastMs: 0 };
+      onOpenPs2MemoryCard3d?.();
+    } else {
+      logoClicksRef.current = { count, lastMs: now };
+    }
+  };
 
   const handleMinimize = () => win.minimize().catch(() => {});
   const handleToggleMax = () => win.toggleMaximize().catch(() => {});
@@ -66,9 +90,21 @@ export const TitleBar: React.FC<Props> = ({
         <PanelLeft size={16} />
       </button>
 
-      <div className="brand-mark" data-tauri-drag-region title="RustyHD">
-        <Zap size={14} fill="currentColor" />
-      </div>
+      {isPs2 ? (
+        <button
+          type="button"
+          className="ps2-brand-lockup"
+          onClick={handlePs2LogoClick}
+          title="PlayStation 2 · RustyHD OSDSYS"
+        >
+          <Ps2Logo variant="compact" />
+          <span className="ps2-osdsys-tag">OSDSYS</span>
+        </button>
+      ) : (
+        <div className="brand-mark" data-tauri-drag-region title="RustyHD">
+          <Zap size={14} fill="currentColor" />
+        </div>
+      )}
 
       <div className="tabs-strip" data-tauri-drag-region>
         {tabs.map((tab) => {
@@ -134,6 +170,32 @@ export const TitleBar: React.FC<Props> = ({
           <Plus size={15} />
         </button>
       </div>
+
+      {isPs2 && (
+        <>
+          <Ps2Clock />
+          {onTogglePs2Crt && (
+            <button
+              className={`ps2-hw-btn ${ps2Crt ? "active" : ""}`}
+              onClick={onTogglePs2Crt}
+              title="Alternar linhas CRT"
+            >
+              <span className={`ps2-led-dot ${ps2Crt ? "cyan" : ""}`} />
+              CRT
+            </button>
+          )}
+          {onReplayPs2Boot && (
+            <button
+              className="ps2-hw-btn"
+              onClick={onReplayPs2Boot}
+              title="Rever animação de inicialização PS2"
+            >
+              <span className="ps2-led-dot green" />
+              BOOT
+            </button>
+          )}
+        </>
+      )}
 
       <button
         className="icon-btn"

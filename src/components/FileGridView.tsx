@@ -4,10 +4,12 @@ import type { FileEntry } from "../types";
 import { TAG_DEFS } from "../types";
 import { formatBytes, getDisplayTitle } from "../utils";
 import { ThumbMedia } from "./ThumbMedia";
+import { Ps2Disc } from "./ps2/Ps2Visuals";
 
 interface Props {
   entries: FileEntry[];
   catalog: boolean;
+  isPs2?: boolean;
   selectedPaths: Set<string>;
   tagsMap: Record<string, string[]>;
   renamingPath: string | null;
@@ -24,6 +26,7 @@ interface Props {
 export const FileGridView: React.FC<Props> = ({
   entries,
   catalog,
+  isPs2 = false,
   selectedPaths,
   tagsMap,
   renamingPath,
@@ -85,9 +88,13 @@ export const FileGridView: React.FC<Props> = ({
                   }}
                   title="Quick Look (Espaço)"
                 >
-                  <div className="play-circle">
-                    <Play size={16} fill="currentColor" style={{ marginLeft: 2 }} />
-                  </div>
+                  {isPs2 ? (
+                    <Ps2Disc size={38} spin />
+                  ) : (
+                    <div className="play-circle">
+                      <Play size={16} fill="currentColor" style={{ marginLeft: 2 }} />
+                    </div>
+                  )}
                 </div>
               )}
             </div>

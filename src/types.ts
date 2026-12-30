@@ -57,6 +57,7 @@ export interface Preferences {
   default_view: ViewMode;
   show_inspector: boolean;
   nav_order?: string[];
+  ps2_intro_enabled?: boolean;
 }
 
 export interface WatchHistoryEntry {

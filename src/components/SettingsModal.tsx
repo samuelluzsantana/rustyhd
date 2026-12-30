@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Palette, RotateCcw, Settings, Trash2, Type, X } from "lucide-react";
+import { Palette, Play, RotateCcw, Settings, Trash2, Type, X } from "lucide-react";
 import type { FontFamilyId, Preferences, ThemeColors, ViewMode } from "../types";
 import {
   COLOR_FIELDS,
@@ -10,6 +10,7 @@ import {
   resolveTheme,
 } from "../themes";
 import { GeistBadge, GeistKbd, GeistSwitch } from "./geist/GeistUI";
+import { Ps2Glyph, Ps2Logo, Ps2Rods } from "./ps2/Ps2Visuals";
 
 interface Props {
   preferences: Preferences;
@@ -18,6 +19,7 @@ interface Props {
   ffprobeAvailable: boolean;
   onChange: (prefs: Preferences) => void;
   onClearCache: () => void;
+  onReplayPs2Intro?: () => void;
   onClose: () => void;
 }
 
@@ -30,6 +32,7 @@ export const SettingsModal: React.FC<Props> = ({
   ffprobeAvailable,
   onChange,
   onClearCache,
+  onReplayPs2Intro,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>("personalization");
@@ -80,6 +83,7 @@ export const SettingsModal: React.FC<Props> = ({
   };
 
   const activeFont = getFontOption(preferences.font_family);
+  const isPs2 = resolved.styleKind === "ps2";
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -88,9 +92,18 @@ export const SettingsModal: React.FC<Props> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <Palette size={16} color="var(--accent)" />
-            <strong style={{ fontSize: 14 }}>Configurações &amp; Temas</strong>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {isPs2 ? (
+              <>
+                <Ps2Logo variant="compact" />
+                <strong style={{ fontSize: 14 }}>Configuração do Sistema</strong>
+              </>
+            ) : (
+              <>
+                <Palette size={16} color="var(--accent)" />
+                <strong style={{ fontSize: 14 }}>Configurações &amp; Temas</strong>
+              </>
+            )}
           </div>
           <button className="icon-btn" onClick={onClose} title="Fechar (Esc)">
             <X size={16} />
@@ -100,28 +113,39 @@ export const SettingsModal: React.FC<Props> = ({
         <div className="settings-layout">
           <nav className="settings-nav">
             <div className="settings-nav-header">
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: "var(--radius-md)",
-                  background: "var(--accent-soft)",
-                  border: "1px solid var(--accent-border)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--accent)",
-                  flexShrink: 0,
-                }}
-              >
-                <Settings size={16} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600 }}>RustyHD</div>
-                <div style={{ fontSize: 10.5, color: "var(--text-dim)" }}>
-                  {resolved.preset.name}
+              {isPs2 ? (
+                <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                  <Ps2Logo variant="compact" />
+                  <div style={{ fontSize: 10, color: "var(--ps2-ink-2)", letterSpacing: "0.08em" }}>
+                    OSDSYS 2.00 · {resolved.preset.name}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: "var(--radius-md)",
+                      background: "var(--accent-soft)",
+                      border: "1px solid var(--accent-border)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--accent)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Settings size={16} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>RustyHD</div>
+                    <div style={{ fontSize: 10.5, color: "var(--text-dim)" }}>
+                      {resolved.preset.name}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <button
@@ -142,6 +166,9 @@ export const SettingsModal: React.FC<Props> = ({
           </nav>
 
           <div className="settings-content">
+            {isPs2 && (
+              <Ps2Rods size={240} hue={215} className="ps2-settings-rods" />
+            )}
             {activeTab === "personalization" ? (
               <>
                 <div>
@@ -199,6 +226,7 @@ export const SettingsModal: React.FC<Props> = ({
                       const selected = preferences.theme_id === preset.id;
                       const c = preset.colors;
                       const isWin98 = preset.styleKind === "win98";
+                      const isPresetPs2 = preset.id === "ps2";
                       return (
                         <button
                           key={preset.id}
@@ -206,52 +234,135 @@ export const SettingsModal: React.FC<Props> = ({
                           onClick={() => handleSelectPreset(preset.id)}
                           title={`Aplicar tema ${preset.name}`}
                         >
-                          <div
-                            className="theme-mini-window"
-                            style={{
-                              background: c.bg,
-                              borderColor: selected ? c.accent : c.line,
-                              borderRadius: isWin98 ? 2 : 9,
-                            }}
-                          >
-                            <div className="mini-bars">
-                              <div
-                                className="mini-bar-top"
-                                style={{ background: c.text }}
-                              />
-                              <div
-                                className="mini-bar-mid"
-                                style={{ background: c.dim }}
-                              />
-                              <div
-                                className="mini-bar-panel"
-                                style={{ background: c.hover }}
-                              />
-                            </div>
+                          {isPresetPs2 ? (
                             <div
-                              className="mini-dock"
-                              style={{ background: c.active }}
+                              className="theme-mini-window ps2-preview"
+                              style={{
+                                borderColor: selected ? c.accent : c.line,
+                              }}
                             >
-                              <span
-                                className="mini-dot"
-                                style={{ background: c.accent }}
-                              />
-                              <span
-                                className="mini-dot"
-                                style={{ background: c.text }}
-                              />
-                              <span
-                                className="mini-dot"
-                                style={{ background: c.dim }}
-                              />
+                              <div className="ps2-preview-top">
+                                <Ps2Logo variant="mini" />
+                              </div>
+                              <div className="ps2-preview-bars">
+                                <div
+                                  className="mini-bar-top"
+                                  style={{ background: "#e0e84a", width: "58%" }}
+                                />
+                                <div
+                                  className="mini-bar-mid"
+                                  style={{ background: "#4fc3f0", width: "44%", opacity: 1 }}
+                                />
+                              </div>
+                              <div className="mini-dock ps2-preview-dock">
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: "#8197ec" }}
+                                />
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: "#e8505e" }}
+                                />
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: "#3fc48e" }}
+                                />
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: "#ef8ad9" }}
+                                />
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <div
+                              className="theme-mini-window"
+                              style={{
+                                background: c.bg,
+                                borderColor: selected ? c.accent : c.line,
+                                borderRadius: isWin98 ? 2 : 9,
+                              }}
+                            >
+                              <div className="mini-bars">
+                                <div
+                                  className="mini-bar-top"
+                                  style={{ background: c.text }}
+                                />
+                                <div
+                                  className="mini-bar-mid"
+                                  style={{ background: c.dim }}
+                                />
+                                <div
+                                  className="mini-bar-panel"
+                                  style={{ background: c.hover }}
+                                />
+                              </div>
+                              <div
+                                className="mini-dock"
+                                style={{ background: c.active }}
+                              >
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: c.accent }}
+                                />
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: c.text }}
+                                />
+                                <span
+                                  className="mini-dot"
+                                  style={{ background: c.dim }}
+                                />
+                              </div>
+                            </div>
+                          )}
                           <span className="theme-card-label">{preset.name}</span>
                         </button>
                       );
                     })}
                   </div>
                 </section>
+
+                {isPs2 && (
+                  <section className="personalization-card">
+                    <div className="personalization-card-header">
+                      <span className="personalization-card-title">
+                        Modo PlayStation 2
+                      </span>
+                      <GeistBadge variant="accent">OSDSYS 2.00</GeistBadge>
+                    </div>
+
+                    <div className="field-row" style={{ padding: 0 }}>
+                      <div>
+                        <div className="field-title">Introdução ao entrar no HD</div>
+                        <div className="field-desc">
+                          Exibe a animação 3D inspirada no boot do PS2 ao abrir o RustyHD
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        {onReplayPs2Intro && (
+                          <button
+                            className="pill-btn primary"
+                            onClick={onReplayPs2Intro}
+                            title="Reproduzir introdução 3D agora"
+                          >
+                            <Play size={12} fill="currentColor" />
+                            <span>Reproduzir intro</span>
+                          </button>
+                        )}
+                        <GeistSwitch
+                          checked={preferences.ps2_intro_enabled ?? true}
+                          ariaLabel="Introdução PS2 ao entrar no HD"
+                          onChange={(next) =>
+                            onChange({
+                              ...preferences,
+                              ps2_intro_enabled: next,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </section>
+                )}
 
                 <section className="personalization-card">
                   <div className="personalization-card-header">
@@ -377,6 +488,27 @@ export const SettingsModal: React.FC<Props> = ({
                   <div className="field-row">
                     <div>
                       <div className="field-title">
+                        Introdução PS2 ao entrar no HD
+                      </div>
+                      <div className="field-desc">
+                        Ativa a tela de inicialização 3D quando o tema PS2 estiver selecionado
+                      </div>
+                    </div>
+                    <GeistSwitch
+                      checked={preferences.ps2_intro_enabled ?? true}
+                      ariaLabel="Introdução PS2 ao entrar no HD"
+                      onChange={(next) =>
+                        onChange({
+                          ...preferences,
+                          ps2_intro_enabled: next,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="field-row">
+                    <div>
+                      <div className="field-title">
                         Miniaturas de vídeo &amp; metadados
                       </div>
                       <div className="field-desc">
@@ -439,6 +571,19 @@ export const SettingsModal: React.FC<Props> = ({
             )}
           </div>
         </div>
+
+        {isPs2 && (
+          <div className="ps2-modal-hintbar">
+            <span className="ps2-hint-btn" style={{ cursor: "default" }}>
+              <Ps2Glyph name="cross" size={12} />
+              <span>Selecionar</span>
+            </span>
+            <button className="ps2-hint-btn" onClick={onClose}>
+              <Ps2Glyph name="circle" size={12} />
+              <span>Fechar</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -18,9 +18,11 @@ import {
   getTypeLabel,
 } from "../utils";
 import { ThumbMedia } from "./ThumbMedia";
+import { Ps2Cube, Ps2Glyph } from "./ps2/Ps2Visuals";
 
 interface Props {
   entry: FileEntry | null;
+  isPs2?: boolean;
   tags: string[];
   folderSize?: number;
   calculatingSize: boolean;
@@ -34,6 +36,7 @@ interface Props {
 
 export const InspectorPane: React.FC<Props> = ({
   entry,
+  isPs2 = false,
   tags,
   folderSize,
   calculatingSize,
@@ -67,11 +70,26 @@ export const InspectorPane: React.FC<Props> = ({
   if (!entry) {
     return (
       <aside className="inspector">
-        <div className="empty-state" style={{ minHeight: 200 }}>
-          <Eye size={28} />
-          <div style={{ fontSize: 12 }}>
-            Selecione um arquivo ou pasta para ver os detalhes, tags e miniaturas.
-          </div>
+        <div
+          className={`empty-state ${isPs2 ? "ps2-inspector-empty" : ""}`}
+          style={{ minHeight: 220 }}
+        >
+          {isPs2 ? (
+            <>
+              <Ps2Cube size={54} spin />
+              <div className="ps2-inspector-empty__title">Informações</div>
+              <div style={{ fontSize: 12, color: "var(--ps2-ink-2)" }}>
+                Selecione um arquivo ou pasta no Memory Card para ver os detalhes.
+              </div>
+            </>
+          ) : (
+            <>
+              <Eye size={28} />
+              <div style={{ fontSize: 12 }}>
+                Selecione um arquivo ou pasta para ver os detalhes, tags e miniaturas.
+              </div>
+            </>
+          )}
         </div>
       </aside>
     );
@@ -221,17 +239,17 @@ export const InspectorPane: React.FC<Props> = ({
 
       <div className="inspector-actions">
         <button className="action-btn primary" onClick={() => onOpen(entry)}>
-          <Play size={14} />
+          {isPs2 ? <Ps2Glyph name="cross" size={13} /> : <Play size={14} />}
           <span>{isVideo ? "Reproduzir no Player" : entry.is_dir ? "Abrir pasta" : "Abrir arquivo"}</span>
         </button>
 
         <button className="action-btn" onClick={() => onQuickLook(entry)}>
-          <Eye size={14} />
+          {isPs2 ? <Ps2Glyph name="square" size={13} /> : <Eye size={14} />}
           <span>Quick Look (Espaço)</span>
         </button>
 
         <button className="action-btn" onClick={() => onRevealExplorer(entry.path)}>
-          <ExternalLink size={14} />
+          {isPs2 ? <Ps2Glyph name="triangle" size={13} /> : <ExternalLink size={14} />}
           <span>Mostrar no Explorer</span>
         </button>
 
