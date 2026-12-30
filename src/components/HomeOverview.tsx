@@ -1,5 +1,5 @@
 import React from "react";
-import { Film, Folder, HardDrive, Image, Play, Tv } from "lucide-react";
+import { Clapperboard, Film, Folder, HardDrive, Image, Play, Tv } from "lucide-react";
 import type { FileEntry, HdOverview } from "../types";
 import { TAG_DEFS } from "../types";
 import { formatBytes, getDisplayTitle } from "../utils";
@@ -13,6 +13,7 @@ interface Props {
   onSelect: (entry: FileEntry, multi: boolean) => void;
   onOpenEntry: (entry: FileEntry) => void;
   onNavigatePath: (path: string) => void;
+  onNavigateCinema: () => void;
   onContextMenu: (e: React.MouseEvent, entry: FileEntry) => void;
   onQuickLook: (entry: FileEntry) => void;
 }
@@ -25,6 +26,7 @@ export const HomeOverview: React.FC<Props> = ({
   onSelect,
   onOpenEntry,
   onNavigatePath,
+  onNavigateCinema,
   onContextMenu,
   onQuickLook,
 }) => {
@@ -143,13 +145,24 @@ export const HomeOverview: React.FC<Props> = ({
             </div>
           </div>
 
-          <button
-            className="pill-btn primary"
-            onClick={() => onNavigatePath(overview.hd_root)}
-          >
-            <Folder size={14} />
-            <span>Explorar raiz ({overview.hd_root})</span>
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              className="cinema-play-btn"
+              style={{ height: 34, padding: "0 14px", fontSize: 12.5 }}
+              onClick={onNavigateCinema}
+            >
+              <Clapperboard size={14} />
+              <span>Abrir Modo Cinema</span>
+            </button>
+            <button
+              className="pill-btn primary"
+              style={{ height: 34 }}
+              onClick={() => onNavigatePath(overview.hd_root)}
+            >
+              <Folder size={14} />
+              <span>Explorar raiz ({overview.hd_root})</span>
+            </button>
+          </div>
         </div>
 
         {drive && (

@@ -1,7 +1,10 @@
-use crate::models::{PersistedState, PinnedItem, Preferences};
+use crate::models::{MediaMetadata, PersistedState, PinnedItem, Preferences};
+use reqwest::Client;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use sysinfo::Disks;
 use tokio::sync::Semaphore;
 
@@ -10,11 +13,16 @@ pub struct AppRuntimeState {
     pub hd_label: String,
     pub data_dir: PathBuf,
     pub thumbs_dir: PathBuf,
+    pub media_cache_dir: PathBuf,
+    pub media_index_file: PathBuf,
     pub state_file: PathBuf,
     pub ffmpeg_available: bool,
     pub ffprobe_available: bool,
     pub persisted: Mutex<PersistedState>,
+    pub media_index: Mutex<HashMap<String, MediaMetadata>>,
+    pub http_client: Client,
     pub thumb_semaphore: Arc<Semaphore>,
+    pub meta_semaphore: Arc<Semaphore>,
 }
 
 fn extract_drive_root(path: &Path) -> Option<PathBuf> {
@@ -128,9 +136,26 @@ impl AppRuntimeState {
 
         let data_dir = hd_root.join("tools").join("hd-viewer").join(".rustyhd-data");
         let thumbs_dir = data_dir.join("thumbs");
+        let media_cache_dir = data_dir.join("media-cache");
+        let media_index_file = media_cache_dir.join("index.json");
         let state_file = data_dir.join("state.json");
 
         let _ = fs::create_dir_all(&thumbs_dir);
+        let _ = fs::create_dir_all(media_cache_dir.join("assets"));
+
+        let media_index: HashMap<String, MediaMetadata> = if media_index_file.exists() {
+            fs::read_to_string(&media_index_file)
+                .ok()
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or_default()
+        } else {
+            HashMap::new()
+        };
+
+        let http_client = Client::builder()
+            .timeout(Duration::from_secs(12))
+            .build()
+            .unwrap_or_else(|_| Client::new());
 
         let mut persisted = if state_file.exists() {
             fs::read_to_string(&state_file)
@@ -142,6 +167,7 @@ impl AppRuntimeState {
                 pinned: default_pins(&hd_root, &hd_label),
                 tags: Default::default(),
                 preferences: Preferences::default(),
+                watch_history: Vec::new(),
             }
         };
 
@@ -164,11 +190,16 @@ impl AppRuntimeState {
             hd_label,
             data_dir,
             thumbs_dir,
+            media_cache_dir,
+            media_index_file,
             state_file,
             ffmpeg_available,
             ffprobe_available,
             persisted: Mutex::new(persisted),
+            media_index: Mutex::new(media_index),
+            http_client,
             thumb_semaphore: Arc::new(Semaphore::new(3)),
+            meta_semaphore: Arc::new(Semaphore::new(3)),
         }
     }
 
@@ -176,5 +207,11 @@ impl AppRuntimeState {
         fs::create_dir_all(&self.data_dir).map_err(|e| e.to_string())?;
         let json = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
         fs::write(&self.state_file, json).map_err(|e| e.to_string())
+    }
+
+    pub fn save_media_index(&self, index: &HashMap<String, MediaMetadata>) -> Result<(), String> {
+        fs::create_dir_all(&self.media_cache_dir).map_err(|e| e.to_string())?;
+        let json = serde_json::to_string_pretty(index).map_err(|e| e.to_string())?;
+        fs::write(&self.media_index_file, json).map_err(|e| e.to_string())
     }
 }

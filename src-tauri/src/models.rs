@@ -67,11 +67,25 @@ impl Default for Preferences {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WatchHistoryEntry {
+    pub path: String,
+    pub item_key: String,
+    pub title: String,
+    pub media_type: String, // "movie" | "series"
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub last_opened_ms: u64,
+    pub watched: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PersistedState {
     pub pinned: Vec<PinnedItem>,
     pub tags: HashMap<String, Vec<String>>,
     pub preferences: Preferences,
+    #[serde(default)]
+    pub watch_history: Vec<WatchHistoryEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -211,4 +225,83 @@ pub struct CopyMoveResult {
 pub struct ClearCacheResult {
     pub removed_files: u64,
     pub freed_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EpisodeMeta {
+    pub season: u32,
+    pub episode: u32,
+    pub name: String,
+    pub overview: Option<String>,
+    pub released: Option<String>,
+    pub thumbnail_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MediaMetadata {
+    pub item_key: String,
+    pub imdb_id: String,
+    pub media_type: String, // "movie" | "series"
+    pub title: String,
+    pub local_title: String,
+    pub year: Option<String>,
+    pub release_info: Option<String>,
+    pub imdb_rating: Option<String>,
+    pub runtime: Option<String>,
+    pub genres: Vec<String>,
+    pub director: Vec<String>,
+    pub cast: Vec<String>,
+    pub description: Option<String>,
+    pub poster_path: Option<String>,
+    pub background_path: Option<String>,
+    pub logo_path: Option<String>,
+    #[serde(default)]
+    pub episodes: Vec<EpisodeMeta>,
+    pub fetched_at_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImdbCandidate {
+    pub imdb_id: String,
+    pub title: String,
+    pub year: Option<u32>,
+    pub qid: Option<String>,
+    pub poster_url: Option<String>,
+    pub stars: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CinemaMovie {
+    pub item_key: String,
+    pub entry: FileEntry,
+    pub local_title: String,
+    pub year: Option<String>,
+    pub metadata: Option<MediaMetadata>,
+    pub watched: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LocalEpisode {
+    pub entry: FileEntry,
+    pub season: u32,
+    pub episode: u32,
+    pub watched: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CinemaSeries {
+    pub item_key: String,
+    pub name: String,
+    pub folder_path: String,
+    pub episodes: Vec<LocalEpisode>,
+    pub seasons: Vec<u32>,
+    pub metadata: Option<MediaMetadata>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CinemaLibrary {
+    pub movies: Vec<CinemaMovie>,
+    pub series: Vec<CinemaSeries>,
+    pub continue_watching: Vec<WatchHistoryEntry>,
+    pub elapsed_ms: u64,
 }

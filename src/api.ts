@@ -1,6 +1,7 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import type {
   AppContext,
+  CinemaLibrary,
   ClearCacheResult,
   CopyMoveResult,
   DirListing,
@@ -9,11 +10,14 @@ import type {
   FolderSizeResult,
   HashResult,
   HdOverview,
+  ImdbCandidate,
   ItemDetails,
+  MediaMetadata,
   PersistedState,
   Preferences,
   SearchResult,
   TextPreviewResult,
+  WatchHistoryEntry,
 } from "./types";
 
 const thumbMemoryCache = new Map<string, string>();
@@ -95,4 +99,45 @@ export const api = {
     invoke<ClearCacheResult>("clear_thumbnail_cache"),
   listTaggedItems: (tag: string) =>
     invoke<FileEntry[]>("list_tagged_items", { tag }),
+  getCinemaLibrary: (root?: string) =>
+    invoke<CinemaLibrary>("get_cinema_library", { root: root ?? null }),
+  fetchMediaMetadata: (params: {
+    itemKey: string;
+    localTitle: string;
+    year?: string | null;
+    mediaType: "movie" | "series";
+    imdbIdOverride?: string | null;
+    forceRefresh?: boolean;
+  }) =>
+    invoke<MediaMetadata>("fetch_media_metadata", {
+      itemKey: params.itemKey,
+      localTitle: params.localTitle,
+      year: params.year ?? null,
+      mediaType: params.mediaType,
+      imdbIdOverride: params.imdbIdOverride ?? null,
+      forceRefresh: params.forceRefresh ?? false,
+    }),
+  searchImdbCandidates: (query: string, mediaType?: "movie" | "series") =>
+    invoke<ImdbCandidate[]>("search_imdb_candidates", {
+      query,
+      mediaType: mediaType ?? null,
+    }),
+  recordWatchEvent: (params: {
+    path: string;
+    itemKey: string;
+    title: string;
+    mediaType: "movie" | "series";
+    season?: number | null;
+    episode?: number | null;
+    watched: boolean;
+  }) =>
+    invoke<WatchHistoryEntry[]>("record_watch_event", {
+      path: params.path,
+      itemKey: params.itemKey,
+      title: params.title,
+      mediaType: params.mediaType,
+      season: params.season ?? null,
+      episode: params.episode ?? null,
+      watched: params.watched,
+    }),
 };

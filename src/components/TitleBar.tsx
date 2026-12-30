@@ -1,6 +1,7 @@
 import React from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
+  Clapperboard,
   Folder,
   Home,
   Minus,
@@ -46,6 +47,7 @@ export const TitleBar: React.FC<Props> = ({
 
   const renderTabIcon = (tab: BrowserTab) => {
     if (tab.target.kind === "home") return <Home size={13} color="var(--accent)" />;
+    if (tab.target.kind === "cinema") return <Clapperboard size={13} color="#f5c518" />;
     if (tab.target.kind === "tag") return <Tag size={13} color="var(--accent)" />;
     return <Folder size={13} color="#c084fc" />;
   };

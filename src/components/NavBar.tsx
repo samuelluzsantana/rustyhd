@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronRight,
+  Clapperboard,
   Home,
   RefreshCw,
   Search,
@@ -140,6 +141,15 @@ export const NavBar: React.FC<Props> = ({
               <>
                 <ChevronRight size={13} className="crumb-sep" />
                 <span className="crumb-btn last">Início do HD</span>
+              </>
+            )}
+            {target.kind === "cinema" && (
+              <>
+                <ChevronRight size={13} className="crumb-sep" />
+                <span className="crumb-btn last">
+                  <Clapperboard size={12} color="#f5c518" />
+                  Cinema · Filmes &amp; Séries (IMDb)
+                </span>
               </>
             )}
             {target.kind === "tag" && (

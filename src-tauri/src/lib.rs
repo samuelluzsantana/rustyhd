@@ -1,4 +1,5 @@
 mod commands;
+mod media_meta;
 mod models;
 mod state;
 mod thumbs;
@@ -45,6 +46,10 @@ pub fn run() {
             commands::set_window_backdrop,
             commands::clear_thumbnail_cache,
             commands::list_tagged_items,
+            commands::get_cinema_library,
+            commands::fetch_media_metadata,
+            commands::search_imdb_candidates,
+            commands::record_watch_event,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar RustyHD");

@@ -18,6 +18,7 @@ export type FilterKey = "all" | "movie" | "series" | "image" | "folder" | "other
 
 export type TabTarget =
   | { kind: "home" }
+  | { kind: "cinema" }
   | { kind: "folder"; path: string }
   | { kind: "tag"; tag: string };
 
@@ -55,10 +56,93 @@ export interface Preferences {
   show_inspector: boolean;
 }
 
+export interface WatchHistoryEntry {
+  path: string;
+  item_key: string;
+  title: string;
+  media_type: "movie" | "series" | string;
+  season: number | null;
+  episode: number | null;
+  last_opened_ms: number;
+  watched: boolean;
+}
+
 export interface PersistedState {
   pinned: PinnedItem[];
   tags: Record<string, string[]>;
   preferences: Preferences;
+  watch_history?: WatchHistoryEntry[];
+}
+
+export interface EpisodeMeta {
+  season: number;
+  episode: number;
+  name: string;
+  overview: string | null;
+  released: string | null;
+  thumbnail_url: string | null;
+}
+
+export interface MediaMetadata {
+  item_key: string;
+  imdb_id: string;
+  media_type: "movie" | "series" | string;
+  title: string;
+  local_title: string;
+  year: string | null;
+  release_info: string | null;
+  imdb_rating: string | null;
+  runtime: string | null;
+  genres: string[];
+  director: string[];
+  cast: string[];
+  description: string | null;
+  poster_path: string | null;
+  background_path: string | null;
+  logo_path: string | null;
+  episodes: EpisodeMeta[];
+  fetched_at_ms: number;
+}
+
+export interface ImdbCandidate {
+  imdb_id: string;
+  title: string;
+  year: number | null;
+  qid: string | null;
+  poster_url: string | null;
+  stars: string | null;
+}
+
+export interface CinemaMovie {
+  item_key: string;
+  entry: FileEntry;
+  local_title: string;
+  year: string | null;
+  metadata: MediaMetadata | null;
+  watched: boolean;
+}
+
+export interface LocalEpisode {
+  entry: FileEntry;
+  season: number;
+  episode: number;
+  watched: boolean;
+}
+
+export interface CinemaSeries {
+  item_key: string;
+  name: string;
+  folder_path: string;
+  episodes: LocalEpisode[];
+  seasons: number[];
+  metadata: MediaMetadata | null;
+}
+
+export interface CinemaLibrary {
+  movies: CinemaMovie[];
+  series: CinemaSeries[];
+  continue_watching: WatchHistoryEntry[];
+  elapsed_ms: number;
 }
 
 export interface AppContext {

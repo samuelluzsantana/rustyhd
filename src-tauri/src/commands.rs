@@ -1,8 +1,14 @@
-use crate::models::{
-    AppContext, CategoryCounts, ClearCacheResult, CopyMoveResult, DirListing, DriveInfo, FileEntry,
-    FolderSizeResult, HashResult, HdOverview, ItemDetails, PersistedState, PinnedItem, Preferences,
-    SearchResult, TextPreviewResult,
+use crate::media_meta::{
+    clean_movie_query, clean_series_name, fetch_and_cache_metadata, parse_season_episode,
+    search_imdb_raw, strip_diacritics,
 };
+use crate::models::{
+    AppContext, CategoryCounts, CinemaLibrary, CinemaMovie, CinemaSeries, ClearCacheResult,
+    CopyMoveResult, DirListing, DriveInfo, FileEntry, FolderSizeResult, HashResult, HdOverview,
+    ImdbCandidate, ItemDetails, LocalEpisode, MediaMetadata, PersistedState, PinnedItem,
+    Preferences, SearchResult, TextPreviewResult, WatchHistoryEntry,
+};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use crate::state::AppRuntimeState;
 use crate::thumbs::{generate_thumbnail_sync, is_image_ext, is_video_ext, probe_video_sync};
 use md5::Md5;
@@ -921,6 +927,284 @@ pub async fn clear_thumbnail_cache(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn get_cinema_library(
+    state: State<'_, AppRuntimeState>,
+    root: Option<String>,
+) -> Result<CinemaLibrary, String> {
+    let hd_root = root
+        .map(PathBuf::from)
+        .unwrap_or_else(|| state.hd_root.clone());
+
+    let media_index: HashMap<String, MediaMetadata> = state
+        .media_index
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone();
+    let watch_history: Vec<WatchHistoryEntry> = state
+        .persisted
+        .lock()
+        .map_err(|e| e.to_string())?
+        .watch_history
+        .clone();
+
+    tokio::task::spawn_blocking(move || {
+        let started = Instant::now();
+        let watched_paths: HashSet<String> = watch_history
+            .iter()
+            .filter(|w| w.watched)
+            .map(|w| w.path.to_ascii_lowercase())
+            .collect();
+
+        let mut movies: Vec<CinemaMovie> = Vec::new();
+        let mut series_map: BTreeMap<String, (String, String, Vec<LocalEpisode>)> = BTreeMap::new();
+
+        let walker = WalkDir::new(&hd_root).max_depth(5).into_iter();
+        for entry_res in walker.filter_entry(|e| {
+            if e.depth() == 0 {
+                return true;
+            }
+            if e.file_type().is_dir() {
+                let name = e.file_name().to_string_lossy();
+                if is_ignored_dir_name(&name) {
+                    return false;
+                }
+            }
+            true
+        }) {
+            let Ok(de) = entry_res else { continue };
+            if de.depth() == 0 || de.file_type().is_dir() {
+                continue;
+            }
+            let p = de.path();
+            let Some(fe) = build_file_entry(p, false) else {
+                continue;
+            };
+            if fe.is_hidden {
+                continue;
+            }
+
+            match fe.category.as_str() {
+                "movie" => {
+                    let (clean_t, year_u32) = clean_movie_query(&fe.name);
+                    let year = year_u32
+                        .map(|y| y.to_string())
+                        .or_else(|| fe.parsed_year.clone());
+                    let item_key = format!("movie:{}", fe.path.to_ascii_lowercase());
+                    let metadata = media_index.get(&item_key).cloned();
+                    let watched = watched_paths.contains(&fe.path.to_ascii_lowercase());
+                    movies.push(CinemaMovie {
+                        item_key,
+                        entry: fe,
+                        local_title: clean_t,
+                        year,
+                        metadata,
+                        watched,
+                    });
+                }
+                "series" => {
+                    let parent_name = p
+                        .parent()
+                        .and_then(|par| par.file_name())
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("Série");
+                    let series_name = clean_series_name(parent_name);
+                    let norm_key = strip_diacritics(&series_name).to_ascii_lowercase();
+                    let item_key = format!("series:{norm_key}");
+                    let (season, episode) = parse_season_episode(&fe.name).unwrap_or((1, 0));
+                    let folder_path = p
+                        .parent()
+                        .map(|x| x.to_string_lossy().to_string())
+                        .unwrap_or_else(|| fe.path.clone());
+                    let watched = watched_paths.contains(&fe.path.to_ascii_lowercase());
+                    let slot = series_map
+                        .entry(item_key)
+                        .or_insert_with(|| (series_name, folder_path, Vec::new()));
+                    slot.2.push(LocalEpisode {
+                        entry: fe,
+                        season,
+                        episode,
+                        watched,
+                    });
+                }
+                _ => {}
+            }
+        }
+
+        movies.sort_by(|a, b| {
+            a.local_title
+                .to_ascii_lowercase()
+                .cmp(&b.local_title.to_ascii_lowercase())
+        });
+
+        let mut series: Vec<CinemaSeries> = series_map
+            .into_iter()
+            .map(|(item_key, (name, folder_path, mut episodes))| {
+                episodes.sort_by(|a, b| {
+                    a.season
+                        .cmp(&b.season)
+                        .then_with(|| a.episode.cmp(&b.episode))
+                        .then_with(|| {
+                            a.entry
+                                .name
+                                .to_ascii_lowercase()
+                                .cmp(&b.entry.name.to_ascii_lowercase())
+                        })
+                });
+                let seasons: Vec<u32> = episodes
+                    .iter()
+                    .map(|e| e.season)
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .collect();
+                let metadata = media_index.get(&item_key).cloned();
+                CinemaSeries {
+                    item_key,
+                    name,
+                    folder_path,
+                    episodes,
+                    seasons,
+                    metadata,
+                }
+            })
+            .collect();
+
+        series.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+
+        let mut continue_watching = watch_history;
+        continue_watching.sort_by(|a, b| b.last_opened_ms.cmp(&a.last_opened_ms));
+        continue_watching.truncate(20);
+
+        Ok(CinemaLibrary {
+            movies,
+            series,
+            continue_watching,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn fetch_media_metadata(
+    state: State<'_, AppRuntimeState>,
+    item_key: String,
+    local_title: String,
+    year: Option<String>,
+    media_type: String,
+    imdb_id_override: Option<String>,
+    force_refresh: Option<bool>,
+) -> Result<MediaMetadata, String> {
+    if !force_refresh.unwrap_or(false) && imdb_id_override.is_none() {
+        let cached = state
+            .media_index
+            .lock()
+            .map_err(|e| e.to_string())?
+            .get(&item_key)
+            .cloned();
+        if let Some(meta) = cached {
+            return Ok(meta);
+        }
+    }
+
+    let _permit = state
+        .meta_semaphore
+        .clone()
+        .acquire_owned()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let year_u32 = year.as_deref().and_then(|s| s.trim().parse::<u32>().ok());
+    let fetched = fetch_and_cache_metadata(
+        &state.http_client,
+        &state.media_cache_dir,
+        &item_key,
+        &local_title,
+        year_u32,
+        &media_type,
+        imdb_id_override.as_deref(),
+    )
+    .await?;
+
+    {
+        let mut idx = state.media_index.lock().map_err(|e| e.to_string())?;
+        idx.insert(item_key, fetched.clone());
+        let _ = state.save_media_index(&idx);
+    }
+
+    Ok(fetched)
+}
+
+#[tauri::command]
+pub async fn search_imdb_candidates(
+    state: State<'_, AppRuntimeState>,
+    query: String,
+    media_type: Option<String>,
+) -> Result<Vec<ImdbCandidate>, String> {
+    let mut cands = search_imdb_raw(&state.http_client, &query).await?;
+    if let Some(mt) = media_type {
+        cands.sort_by(|a, b| {
+            crate::media_meta::score_imdb_candidate(b, &query, None, &mt)
+                .cmp(&crate::media_meta::score_imdb_candidate(a, &query, None, &mt))
+        });
+    }
+    Ok(cands)
+}
+
+#[tauri::command]
+pub fn record_watch_event(
+    state: State<'_, AppRuntimeState>,
+    path: String,
+    item_key: String,
+    title: String,
+    media_type: String,
+    season: Option<u32>,
+    episode: Option<u32>,
+    watched: bool,
+) -> Result<Vec<WatchHistoryEntry>, String> {
+    let now_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+
+    let mut persisted = state.persisted.lock().map_err(|e| e.to_string())?;
+    let path_norm = path.to_ascii_lowercase();
+    if let Some(existing) = persisted
+        .watch_history
+        .iter_mut()
+        .find(|w| w.path.to_ascii_lowercase() == path_norm)
+    {
+        existing.last_opened_ms = now_ms;
+        existing.watched = watched;
+        existing.title = title;
+        existing.item_key = item_key;
+        existing.season = season;
+        existing.episode = episode;
+    } else {
+        persisted.watch_history.push(WatchHistoryEntry {
+            path,
+            item_key,
+            title,
+            media_type,
+            season,
+            episode,
+            last_opened_ms: now_ms,
+            watched,
+        });
+    }
+
+    persisted
+        .watch_history
+        .sort_by(|a, b| b.last_opened_ms.cmp(&a.last_opened_ms));
+    if persisted.watch_history.len() > 100 {
+        persisted.watch_history.truncate(100);
+    }
+
+    state.save_state(&persisted)?;
+    Ok(persisted.watch_history.clone())
 }
 
 #[tauri::command]

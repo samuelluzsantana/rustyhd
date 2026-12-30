@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Clapperboard,
   Download,
   FileText,
   Film,
@@ -22,6 +23,7 @@ interface Props {
   drives: DriveInfo[];
   tagsMap: Record<string, string[]>;
   onNavigateHome: () => void;
+  onNavigateCinema: () => void;
   onNavigatePath: (path: string) => void;
   onNavigateTag: (tag: string) => void;
   onOpenSettings: () => void;
@@ -56,6 +58,7 @@ export const Sidebar: React.FC<Props> = ({
   drives,
   tagsMap,
   onNavigateHome,
+  onNavigateCinema,
   onNavigatePath,
   onNavigateTag,
   onOpenSettings,
@@ -79,6 +82,13 @@ export const Sidebar: React.FC<Props> = ({
         >
           <Home size={15} color="var(--accent)" />
           <span className="sidebar-item-text">Início</span>
+        </button>
+        <button
+          className={`sidebar-item ${target.kind === "cinema" ? "active" : ""}`}
+          onClick={onNavigateCinema}
+        >
+          <Clapperboard size={15} color="#f5c518" />
+          <span className="sidebar-item-text">Cinema (Stremio)</span>
         </button>
       </div>
 

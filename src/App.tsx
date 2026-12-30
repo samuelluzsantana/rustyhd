@@ -31,6 +31,7 @@ import { NavBar } from "./components/NavBar";
 import { Sidebar } from "./components/Sidebar";
 import { Toolbar } from "./components/Toolbar";
 import { HomeOverview } from "./components/HomeOverview";
+import { CinemaView } from "./components/CinemaView";
 import { FileGridView } from "./components/FileGridView";
 import { FileListView } from "./components/FileListView";
 import { InspectorPane } from "./components/InspectorPane";
@@ -45,6 +46,7 @@ function makeTabId(): string {
 
 function getTargetTitle(target: TabTarget, hdLabel: string): string {
   if (target.kind === "home") return hdLabel || "Início";
+  if (target.kind === "cinema") return "Cinema (Stremio)";
   if (target.kind === "tag") {
     const t = TAG_DEFS.find((x) => x.id === target.tag);
     return t ? `Tag: ${t.label}` : `Tag: ${target.tag}`;
@@ -204,6 +206,10 @@ export default function App() {
 
     if (t.kind === "home") {
       await loadOverview();
+      return;
+    }
+
+    if (t.kind === "cinema") {
       return;
     }
 
@@ -805,6 +811,7 @@ export default function App() {
             drives={drives}
             tagsMap={tagsMap}
             onNavigateHome={() => navigate({ kind: "home" })}
+            onNavigateCinema={() => navigate({ kind: "cinema" })}
             onNavigatePath={(path) => navigate({ kind: "folder", path })}
             onNavigateTag={(tag) => navigate({ kind: "tag", tag })}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -812,8 +819,9 @@ export default function App() {
         )}
 
         <main className="main-pane">
-          {(activeTab.target.kind !== "home" || isSearchOverlay) && (
-            <Toolbar
+          {activeTab.target.kind !== "home" &&
+            activeTab.target.kind !== "cinema" && (
+              <Toolbar
               isFolderMode={isFolderMode}
               selectionCount={selectedList.length}
               clipboard={clipboard}
@@ -850,10 +858,33 @@ export default function App() {
           )}
 
           <div
-            className="content-scroll"
+            className={`content-scroll ${activeTab.target.kind === "cinema" && !isSearchOverlay ? "cinema-scroll" : ""}`}
             onClick={() => setSelectedPaths(new Set())}
           >
-            {activeTab.target.kind === "home" && !isSearchOverlay ? (
+            {activeTab.target.kind === "cinema" && !isSearchOverlay && ctx ? (
+              <CinemaView
+                hdRoot={ctx.hd_root}
+                searchQuery={searchQuery}
+                onPlayFile={async ({ entry, itemKey, title, mediaType, season, episode }) => {
+                  try {
+                    await api.openItem(entry.path);
+                    await api.recordWatchEvent({
+                      path: entry.path,
+                      itemKey,
+                      title,
+                      mediaType,
+                      season: season ?? null,
+                      episode: episode ?? null,
+                      watched: true,
+                    });
+                  } catch (e) {
+                    showToast(String(e), true);
+                  }
+                }}
+                onRevealExplorer={handleRevealExplorer}
+                onToast={showToast}
+              />
+            ) : activeTab.target.kind === "home" && !isSearchOverlay ? (
               <HomeOverview
                 overview={overview}
                 loading={overviewLoading}
@@ -861,6 +892,7 @@ export default function App() {
                 tagsMap={tagsMap}
                 onSelect={handleSelect}
                 onOpenEntry={handleOpenEntry}
+                onNavigateCinema={() => navigate({ kind: "cinema" })}
                 onNavigatePath={(path) => navigate({ kind: "folder", path })}
                 onContextMenu={(e, entry) => {
                   e.preventDefault();
@@ -940,7 +972,7 @@ export default function App() {
           </div>
         </main>
 
-        {showInspector && (
+        {showInspector && activeTab.target.kind !== "cinema" && (
           <InspectorPane
             entry={primarySelected}
             tags={primarySelected ? tagsMap[primarySelected.path] ?? [] : []}
