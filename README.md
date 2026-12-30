@@ -5,7 +5,7 @@
 
   <p>
     <strong>Explorador e catálogo visual portátil para HD externo</strong><br />
-    Construído com <strong>Rust</strong>, <strong>Tauri v2</strong> e <strong>React 19</strong>, com vidro nativo do Windows (Acrylic/Mica), miniaturas em cache local e galeria de 14 temas estilo WinRust.
+    Construído com <strong>Rust</strong>, <strong>Tauri v2</strong> e <strong>React 19</strong>, com vidro nativo do Windows (Acrylic/Mica), <strong>Modo Cinema (Stremio)</strong> integrado ao IMDb, miniaturas em cache local e galeria de 14 temas estilo WinRust.
   </p>
 
   <p>
@@ -20,11 +20,41 @@
 
 ---
 
+## Download
+
+Baixe o executável portátil **`RustyHD.exe`** diretamente na aba de Releases:
+
+👉 **[Baixar a última versão (Releases)](https://github.com/samuelluzsantana/rustyhd/releases/latest)**
+
+Basta colocar o `RustyHD.exe` na raiz do seu HD externo (ou em qualquer pasta) e executar — sem instalador.
+
+---
+
 ## Preview
 
+### Início do HD
 <div align="center">
-  <img src="docs/screenshot.png" alt="RustyHD em execução" width="100%" />
+  <img src="docs/screenshot.png" alt="RustyHD em execução — Início do HD" width="100%" />
 </div>
+
+### Modo Cinema (Stremio)
+<div align="center">
+  <img src="docs/cinema.png" alt="RustyHD em execução — Modo Cinema com metadados do IMDb" width="100%" />
+</div>
+
+---
+
+## Galeria de Temas (WinRust)
+
+<div align="center">
+  <img src="docs/themes-gallery.png" alt="Galeria de 14 temas estilo WinRust no RustyHD" width="100%" />
+</div>
+
+<br />
+
+| Terminal | Windows 98 | Sakura |
+| :---: | :---: | :---: |
+| ![Tema Terminal](docs/theme-terminal.png) | ![Tema Windows 98](docs/theme-win98.png) | ![Tema Sakura](docs/theme-sakura.png) |
 
 ---
 
@@ -32,6 +62,7 @@
 
 - **Portátil para HD externo:** detecta automaticamente a unidade e o rótulo do disco onde o `RustyHD.exe` está localizado e salva favoritos, tags, preferências e cache de miniaturas em `tools/hd-viewer/.rustyhd-data/`.
 - **Visão inicial em catálogo:** exibe uso de espaço do HD, contagem por categoria (filmes, episódios, imagens, pastas e total indexado), pastas na raiz e grades visuais de **Filmes**, **Séries** e **Imagens**.
+- **Modo Cinema (Stremio):** biblioteca visual de Filmes e Séries com busca automática de metadados no IMDb (pôsteres, logos, sinopses, notas, gêneros, temporadas e episódios), hero banner interativo, filtro por gênero, correção manual de IMDb ID e marcação/histórico de assistidos.
 - **Navegação multi-abas:** abas independentes com histórico (voltar/avançar/subir), barra de endereço navegável e barra lateral com favoritos fixados, unidades conectadas e filtro por tags.
 - **3 modos de visualização:** **Catálogo**, **Grade** e **Lista**, com filtros rápidos (`Todos`, `Filmes`, `Séries`, `Imagens`, `Pastas`, `Outros`) e ordenação por nome, data, tamanho ou tipo.
 - **Busca rápida e recursiva:** filtra instantaneamente a pasta atual ou alterna para busca recursiva em todo o HD (com até 250 resultados retornados via Rust).
@@ -95,6 +126,7 @@ O RustyHD inclui 14 temas inspirados no WinRust, com suporte a personalização 
 **Backend (Rust / Tauri v2)**
 - `tauri` (v2 com `protocol-asset`)
 - `window-vibrancy` (Acrylic/Mica no Windows)
+- `reqwest` (TLS `rustls`) & `urlencoding` (integração de metadados IMDb)
 - `sysinfo` (listagem de discos e espaço)
 - `walkdir` (busca recursiva e tamanho de pastas)
 - `image` (geração de miniaturas de imagem)
@@ -143,10 +175,15 @@ cd tools\hd-viewer
 hd-viewer/
 ├── docs/
 │   ├── memorycardps2.png    # Logo / identidade visual do projeto
-│   └── screenshot.png       # Captura do RustyHD em execução
+│   ├── screenshot.png       # Captura da tela Início do HD
+│   ├── cinema.png           # Captura do Modo Cinema (Stremio)
+│   ├── themes-gallery.png   # Galeria de temas WinRust
+│   ├── theme-terminal.png   # Tema Terminal aplicado
+│   ├── theme-win98.png      # Tema Windows 98 aplicado
+│   └── theme-sakura.png     # Tema Sakura aplicado
 ├── src/
-│   ├── components/          # TitleBar, NavBar, Sidebar, Toolbar, HomeOverview, Grid/List, Inspector, QuickLook, SettingsModal
-│   ├── styles/theme.css     # Estilos e adaptações por tema (Win98, Aero, Terminal, etc.)
+│   ├── components/          # TitleBar, NavBar, Sidebar, Toolbar, HomeOverview, CinemaView, MediaDetailView, Grid/List, Inspector, QuickLook, SettingsModal
+│   ├── styles/theme.css     # Estilos, Modo Cinema e adaptações por tema (Win98, Aero, Terminal, etc.)
 │   ├── App.tsx              # Estado principal, navegação, abas e atalhos
 │   ├── api.ts               # Ponte tipada com os comandos Tauri + cache em memória de miniaturas
 │   ├── themes.ts            # Presets WinRust e resolução de variáveis CSS
@@ -157,7 +194,8 @@ hd-viewer/
 │   ├── src/
 │   │   ├── main.rs          # Ponto de entrada binário
 │   │   ├── lib.rs           # Setup Tauri, Acrylic/Mica e registro de comandos
-│   │   ├── commands.rs      # Comandos de filesystem, busca, hash, tags, preferências e backdrop
+│   │   ├── commands.rs      # Comandos de filesystem, busca, hash, tags, preferências, backdrop e Cinema
+│   │   ├── media_meta.rs    # Busca e cache de metadados do IMDb para o Modo Cinema
 │   │   ├── models.rs        # Structs serializadas (serde)
 │   │   ├── state.rs         # Detecção do drive portátil e persistência em state.json
 │   │   └── thumbs.rs        # Geração de miniaturas e inspeção via ffprobe
@@ -167,3 +205,10 @@ hd-viewer/
 ├── package.json
 └── README.md
 ```
+
+---
+
+## Créditos e Inspirações
+
+- **[`gelenmedya/rustyfiles`](https://github.com/gelenmedya/rustyfiles)** — inspiração principal para a estética dark-glass, conceito de explorador rápido em Rust, Quick Look, abas e painel inspetor do RustyHD (incluindo o tema **RustyFiles**).
+- **[`HuhDept/WinRust`](https://github.com/HuhDept/WinRust)** — inspiração para a galeria de personalização e origem das paletas de cores (`common/src/style/palette.rs`) usadas nos 14 temas estilo WinRust.
