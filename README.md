@@ -39,9 +39,9 @@ O **Frutiger Aero** foi adicionado como o **18º tema** do RustyHD — totalment
   <img src="docs/aero-home.png" alt="RustyHD v1.3.0 — Tema Frutiger Aero (Céu Aero)" width="100%" />
 </div>
 
-### Modo Cinema — Aero Media Center
+### Início do HD — Aqua Cristal (com alternância instantânea e toast)
 <div align="center">
-  <img src="docs/aero-cinema.png" alt="RustyHD v1.3.0 — Modo Cinema no tema Frutiger Aero" width="100%" />
+  <img src="docs/aero-aqua-home.png" alt="RustyHD v1.3.0 — Tema Frutiger Aero (Aqua Cristal)" width="100%" />
 </div>
 
 ### Presets de Vidro, Quick Look e Lista Detalhada
@@ -224,7 +224,7 @@ cd tools\hd-viewer
 hd-viewer/
 ├── docs/
 │   ├── aero-home.png        # Frutiger Aero — Céu Aero (Início do HD)
-│   ├── aero-cinema.png      # Frutiger Aero — Modo Cinema
+│   ├── aero-aqua-home.png   # Frutiger Aero — Aqua Cristal (Início do HD + Toast)
 │   ├── aero-aqua.png        # Frutiger Aero — Aqua Cristal (Quick Look)
 │   ├── aero-lima.png        # Frutiger Aero — Aurora Lima (Lista + Prévia)
 │   ├── aero-settings.png    # Configurações com todos os 18 temas
