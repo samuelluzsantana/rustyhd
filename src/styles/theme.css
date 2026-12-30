@@ -1838,24 +1838,6 @@ input {
   height: 118px;
 }
 
-.cinema-hero-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 0;
-  background: var(--accent);
-  z-index: 4;
-  animation-name: heroProgress;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
-@keyframes heroProgress {
-  from { width: 0%; }
-  to { width: 100%; }
-}
-
 @keyframes bgFadeIn {
   from { opacity: 0.25; }
   to { opacity: 0.72; }

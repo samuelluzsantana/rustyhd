@@ -59,7 +59,6 @@ export const HeroCarousel: React.FC<Props> = ({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(items.length > 1);
-  const [timerKey, setTimerKey] = useState(0);
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
@@ -74,7 +73,6 @@ export const HeroCarousel: React.FC<Props> = ({
 
     const onTimerSet = () => {
       setIsPlaying(true);
-      setTimerKey((k) => k + 1);
     };
     const onTimerStopped = () => {
       setIsPlaying(false);
@@ -311,14 +309,6 @@ export const HeroCarousel: React.FC<Props> = ({
             <ChevronRight size={16} />
           </button>
         </div>
-      )}
-
-      {items.length > 1 && isPlaying && (
-        <div
-          key={`embla-prog-${timerKey}-${selectedIndex}`}
-          className="cinema-hero-progress"
-          style={{ animationDuration: `${AUTOPLAY_DELAY_MS}ms` }}
-        />
       )}
     </section>
   );
